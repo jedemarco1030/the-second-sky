@@ -27,7 +27,34 @@ func _ready() -> void:
 		part.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		part.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		add_child(part)
+	var args := OS.get_cmdline_user_args()
+	if "--C" in args:
+		switch_model()
 	pose(Vector2.ZERO, false, 0)
+
+
+const Courier = preload("res://scripts/prototypes/courier.gd")
+var model: Courier
+
+
+func switch_model() -> void:
+	if not model:
+		model = preload("res://scripts/prototypes/courier.gd").new()
+		add_child(model)
+	else:
+		model.visible = not model.visible
+	actor.visible = not model.visible
+	blade.visible = false
+
+
+func _input(event: InputEvent) -> void:
+	if not OS.is_debug_build() or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	var args := OS.get_cmdline_user_args()
+	if event.keycode == KEY_F6 and ("--B" in args or "--C" in args):
+		switch_model()
+	elif event.keycode == KEY_F7 and model:
+		model.swap(not model.alternate)
 
 
 var stride := 0.0
@@ -49,6 +76,11 @@ func pose(axis: Vector2, armed: bool, delta: float, distance := 0.0) -> void:
 	actor.frame = row * 11 + step
 	var side := -1.0 if actor.flip_h else 1.0
 	blade.visible = armed
+	if model and model.visible:
+		blade.layers = 0
+		model.animate(axis, armed, delta, distance, elapsed)
+	else:
+		blade.layers = 1
 	var grip := float(GRIPS[step]) if row == 2 else (15.0 if row == 0 else -16.0)
 	var hand := Vector3(
 		grip * side * actor.pixel_size,
