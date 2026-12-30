@@ -148,7 +148,7 @@ func build(q: Kit, args: PackedStringArray) -> void:
 	sphere.radial_segments = 8
 	sphere.rings = 4
 	for child in q.get_children():
-		if child is Sprite3D and child.position.x < 0 and child.position.y >= 2.39:
+		if child is Sprite3D:
 			if child.texture == Kit.BLOOMS or child.texture == Kit.SHRUB:
 				child.hide()
 				garden(
@@ -159,17 +159,13 @@ func build(q: Kit, args: PackedStringArray) -> void:
 			elif child.texture.resource_path.ends_with("prop_barrel.png"):
 				child.hide()
 				goods(child.position)
-		if (
-			not child is MeshInstance3D
-			or not child.mesh is BoxMesh
-			or child.position.x > 3.2
-			or child.position.x < -15
-		):
+		if not child is MeshInstance3D or not child.mesh is BoxMesh or child == q.get("lens"):
 			continue
 		var box: BoxMesh = child.mesh
 		var m := box.material as StandardMaterial3D
 		var c := m.albedo_color
-		if m.albedo_texture == Kit.SLATE and box.size.x > 3:
+		if m.albedo_texture == Kit.SLATE and box.size.x > 3 and box.size.z > 3:
+			var roof_tint := c if child.position.x > 0 else Color.WHITE
 			for i in 10:
 				for j in 12:
 					var pos: Vector3 = (
@@ -178,7 +174,7 @@ func build(q: Kit, args: PackedStringArray) -> void:
 					tile(
 						pos,
 						Vector3(0.415, 0.11, 0.411),
-						Color("215369").lerp(Color("579395"), rng.randf()),
+						Color("215369").lerp(Color("579395"), rng.randf()) * roof_tint,
 						"ceramic",
 						child.basis * Basis(Vector3.BACK, -signf(child.rotation.z) * 0.12)
 					)
@@ -201,6 +197,15 @@ func build(q: Kit, args: PackedStringArray) -> void:
 				p,
 				Vector3(0.819, 0.106, 0.525),
 				Color("a29198").lerp(Color("efd3b3"), rng.randf_range(0.23, 0.8)),
+				"stone"
+			)
+	for row in 7:
+		for col in 14:
+			var p := Vector3(3.62 + col * 0.824 + (row % 2) * 0.3, -0.044, -0.95 + row * 0.53)
+			tile(
+				p,
+				Vector3(0.819, 0.106, 0.525),
+				Color("9c8f9b").lerp(Color("e6cdb3"), rng.randf_range(0.2, 0.74)),
 				"stone"
 			)
 	for x: float in [-8.9, -3.55]:

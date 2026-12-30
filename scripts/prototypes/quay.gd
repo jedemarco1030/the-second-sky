@@ -321,7 +321,7 @@ func _ready() -> void:
 		cat.hframes = 4
 		cats[cat] = cat.position
 	var args := OS.get_cmdline_user_args()
-	if "--B" in args or "--C" in args:
+	if not "--A" in args:
 		preload("res://scripts/prototypes/diorama.gd").new().build(self, args)
 	for canopy in canopies:
 		batch_blocks(canopy, lens)

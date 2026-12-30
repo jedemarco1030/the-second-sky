@@ -1,7 +1,11 @@
 # Milestone 1.9 — Stylized 3D Graphics Experiment
 
 Branch: `v0/stylized-3d-experiment`, based on the verified Milestone 1.75 commit.
-Status: complete for creative review. Nothing here is a permanent migration.
+Status: complete for creative review.
+
+**Follow-up (`v0/adopt-enhanced-hd2d`):** Variant B is now the default look for all of Port Calloway,
+including the waterfront, pier front, lower houses and roofs. The 1.75 look is still available with `-- --A`.
+Variant C remains opt-in (`-- --C`).
 
 ## How to launch (macOS)
 
@@ -14,9 +18,9 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 cd the-second-sky
 
 # A — Milestone 1.75 HD-2D (unchanged baseline)
+$GODOT --path . scenes/prototypes/harbor_hd2d.tscn -- --A
+# B — Enhanced HD-2D environment, sprite Mira (default; --B also works)
 $GODOT --path . scenes/prototypes/harbor_hd2d.tscn
-# B — Enhanced HD-2D environment, sprite Mira
-$GODOT --path . scenes/prototypes/harbor_hd2d.tscn -- --B
 # C — Enhanced environment, modeled 3D Mira
 $GODOT --path . scenes/prototypes/harbor_hd2d.tscn -- --C
 
@@ -118,8 +122,9 @@ the roughly 11× primitive increase from bevels and paving. **The 60 FPS on M3 t
   rounded head, her hands are mitten-like, her cloth has no secondary motion, and the animation is procedural
   (idle, walk, turn, blink) rather than keyframed by an animator. Tovan, Nell and the other NPCs are still sprites. Next to
   3D Mira, that difference shows in Variant C.
-- The B environment covers the marketplace, archway and staircase. The waterfront has only lighting
-  improvements, so the change in quality is visible on the stairs.
+- After the adoption follow-up, B covers the whole harbor. Its primitive count rose from 272k to 394k,
+  and software-rendered median frame time at the marketplace camera rose from 181.5 ms to 210.3 ms
+  (draws 259). The relative cost still needs an M3 measurement. Distant backdrop cutouts and the boats remain sprites by design.
 - LightmapGI, light probes, SSAO and the reflection probe are untested on real hardware. A lightmap
   bake needs the generated kit geometry saved as `.tres` meshes with UV2 (`Mesh.lightmap_unwrap`).
   This should be an editor tool, not runtime generation.

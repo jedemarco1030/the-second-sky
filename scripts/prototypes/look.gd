@@ -51,7 +51,7 @@ func _input(event: InputEvent) -> void:
 	if not OS.is_debug_build() or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var args := OS.get_cmdline_user_args()
-	if event.keycode == KEY_F6 and ("--B" in args or "--C" in args):
+	if event.keycode == KEY_F6 and not "--A" in args:
 		switch_model()
 	elif event.keycode == KEY_F7 and model:
 		model.swap(not model.alternate)
