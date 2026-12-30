@@ -11,7 +11,7 @@ var bones: Dictionary = {}
 
 
 func _ready() -> void:
-	var model := preload("res://art/port/mira.glb").instantiate()
+	var model := (load(model_path()) as PackedScene).instantiate()
 	add_child(model)
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		part.layers = 3
@@ -41,6 +41,12 @@ func swap(rapier: bool) -> void:
 	alternate = rapier
 	for child in socket.get_children():
 		child.free()
+	if refined():
+		var weapon := "rapier" if rapier else "sword"
+		socket.add_child(
+			(load("res://art/characters/%s.glb" % weapon) as PackedScene).instantiate()
+		)
+		return
 	piece(-0.015, 0.28, 0.026, 0.026, "3d2432")
 	piece(-0.17, 0.083, 0.024, 0.056, "efad46")
 	piece(0.134, 0.048, 0.077, 0.077, "ffc15b").scale.x = 1.92
@@ -49,6 +55,21 @@ func swap(rapier: bool) -> void:
 	var radius := 0.032 if rapier else 0.069
 	piece(0.16 + length / 2, length, radius, radius * 0.55, "84f4ee" if rapier else "eaf4ff").scale.z = 0.51
 	piece(0.16 + length + 0.09, 0.18, radius * 0.55, 0, "d9fcff").scale.z = 0.51
+
+
+## --C2 selects the Milestone 1.95 model; --heads=3.3|3.8|4 picks its proportions.
+static func refined() -> bool:
+	return "--C2" in OS.get_cmdline_user_args()
+
+
+static func model_path() -> String:
+	if not refined():
+		return "res://art/port/mira.glb"
+	var heads := "38"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--heads="):
+			heads = str(int(round(arg.trim_prefix("--heads=").to_float() * 10)))
+	return "res://art/characters/mira_%s.glb" % heads
 
 
 func piece(y: float, h: float, r: float, top: float, tint: String) -> MeshInstance3D:

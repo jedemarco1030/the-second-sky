@@ -147,6 +147,27 @@ class Character:
         return m
 
     # ---------------------------------------------------------------- build
+    def build_static(self, out):
+        """Unrigged prop (weapon) authored in local space: height runs along Godot +Y."""
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        mesh = bpy.data.meshes.new(self.name)
+        mesh.from_pydata([xyz(*v) for v in self.verts], [], self.faces)
+        mesh.update()
+        obj = bpy.data.objects.new(self.name, mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        keys = list(dict.fromkeys(self.colors))
+        for key in keys:
+            mesh.materials.append(self.material(key))
+        for poly, key in zip(mesh.polygons, self.colors):
+            poly.material_index = keys.index(key)
+            poly.use_smooth = True
+        mesh.calc_loop_triangles()
+        out = Path(out).resolve()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB")
+        print(f"{self.name}: {len(mesh.loop_triangles)} triangles -> {out}")
+        return len(mesh.loop_triangles)
+
     def build(self, out):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         scene = bpy.context.scene
