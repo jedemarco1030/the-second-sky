@@ -1,0 +1,6 @@
+# The Second Sky
+
+- Native standard Godot 4.7.2, typed GDScript, Compatibility. Open the root project. `site/` is separate marketing software; do not commit `.import` files generated there by native checks. Keep F5 on the original harbor until creative approval.
+- Start with `docs/development-status.md`, `GAME_DESIGN.md` (canon) and `README.md` (controls/checks). The older `ROADMAP.md` counts original gameplay milestones; the HD-2D experiment has its own review gate. `docs/vertical-slice.md` is a target, not implemented narrative.
+- Preserve readable silhouettes, amber/teal cues with text or shape, device-aware prompts, untimed commands, skippable dialogue, deterministic battle previews and retries. Separate physics and story flags from presentation; use resources for repeated content once a second case justifies it.
+- Before changes establish a passing baseline. Import, run affected scene tests, smoke test and battle simulations after changes. Check logs, not only exit status. Compare actual rendered frames for art/camera changes; headless results do not prove visual quality. Record hardware, limitations, asset origin and review decisions. No paid or runtime network dependencies without review.

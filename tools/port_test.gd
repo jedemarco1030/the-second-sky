@@ -1,0 +1,116 @@
+extends Node
+
+var port := preload("res://scenes/prototypes/harbor_hd2d.tscn").instantiate()
+var failed := false
+var out := ""
+
+
+func _ready() -> void:
+	add_child(port)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			out = arg.trim_prefix("--out=")
+	if not out.is_empty():
+		await capture()
+	else:
+		await test()
+	print("PORT FAILED" if failed else "PORT PASSED")
+	get_tree().quit(1 if failed else 0)
+
+
+func check(ok: bool, label: String) -> void:
+	print("ok " if ok else "FAIL ", label, " ", port.mira.position)
+	failed = failed or not ok
+
+
+func walk(action: String, frames: int) -> void:
+	Input.action_press(action)
+	for i in frames:
+		await get_tree().physics_frame
+	Input.action_release(action)
+	await get_tree().process_frame
+
+
+func tap(code: int, pad := false) -> void:
+	for pressed: bool in [true, false]:
+		var e: InputEvent = InputEventJoypadButton.new() if pad else InputEventKey.new()
+		if pad:
+			e.button_index = code
+		else:
+			e.keycode = code
+			e.physical_keycode = code
+		e.pressed = pressed
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+
+
+func test() -> void:
+	await get_tree().physics_frame
+	await walk("move_right", 116)
+	check(absf(port.mira.position.y - 1.2) < 0.25, "mid descent")
+	await walk("move_right", 108)
+	check(port.mira.position.y < 0.1 and port.arrived and port.focus == 0, "waterfront")
+	await tap(JOY_BUTTON_A, true)
+	var at: Vector3 = port.mira.position
+	await walk("move_left", 12)
+	check(port.dialogue.is_open and port.mira.position.distance_to(at) < 0.01, "dialogue lock")
+	await tap(KEY_ESCAPE)
+	check(port.met and not port.dialogue.is_open, "Nell objective")
+	await tap(KEY_Q)
+	await tap(JOY_BUTTON_Y, true)
+	check(
+		port.mira.equipped and port.camera.projection == Camera3D.PROJECTION_PERSPECTIVE,
+		"equipment and camera"
+	)
+	await walk("move_right", 35)
+	await walk("move_down", 145)
+	check(port.focus == 2 and port.mira.position.z < 9.0, "gauge collision")
+	await tap(KEY_E)
+	await tap(KEY_ESCAPE)
+	check(port.discovered, "optional discovery")
+	await walk("move_up", 124)
+	await walk("move_left", 301)
+	check(absf(port.mira.position.y - 2.4) < 0.1, "return ascent")
+	await walk("move_up", 42)
+	check(port.mira.position.z > -1.39 and port.mira.position.z < -0.9, "house collision")
+	GameState.capture_scene_changes = true
+	await walk("move_down", 22)
+	await walk("move_left", 26)
+	await tap(KEY_E)
+	await tap(KEY_ESCAPE)
+	check(GameState.last_scene_request == GameState.SEAWALL_SCENE, "Tovan routes to battle")
+
+
+func shot(label: String, pos: Vector3) -> void:
+	port.mira.position = pos
+	port.camera.position = port.target()
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	var frame := get_viewport().get_texture().get_image()
+	check(frame.save_png(out.path_join(label + ".png")) == OK, label)
+
+
+func capture() -> void:
+	if DisplayServer.get_name() == "headless" or DirAccess.make_dir_recursive_absolute(out) != OK:
+		failed = true
+		return
+	await get_tree().create_timer(3.5).timeout
+	var start := Time.get_ticks_msec()
+	for i in 30:
+		await RenderingServer.frame_post_draw
+	print("30 frame FPS: ", 30000.0 / (Time.get_ticks_msec() - start))
+	await shot("entrance", Vector3(-8, 2.4, 0))
+	await shot("architecture", Vector3(-11, 2.4, 0))
+	await shot("top", Vector3(-3.5, 2.4, 0))
+	await shot("middle", Vector3(0, 1.2, 0))
+	await shot("dock", Vector3(9.5, 0, 8))
+	var pier := Vector3(8.42, 0, 0.2)
+	await shot("nell", pier)
+	await tap(KEY_Q)
+	await shot("blade", pier)
+	await tap(KEY_C)
+	await shot("perspective", pier)
+	await tap(KEY_E)
+	await get_tree().create_timer(1.8).timeout
+	check(port.dialogue.is_open, "dialogue visible")
+	await shot("dialogue", pier)
