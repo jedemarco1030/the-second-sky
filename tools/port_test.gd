@@ -10,7 +10,9 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
-	if not out.is_empty():
+	if "--tour" in OS.get_cmdline_user_args():
+		await tour()
+	elif not out.is_empty():
 		await capture()
 	else:
 		await test()
@@ -44,8 +46,61 @@ func tap(code: int, pad := false) -> void:
 		await get_tree().process_frame
 
 
+func tour() -> void:
+	await get_tree().create_timer(4.8).timeout
+	await walk("move_right", 42)
+	await get_tree().create_timer(1.5).timeout
+	await walk("move_right", 74)
+	await get_tree().create_timer(1.4).timeout
+	await walk("move_right", 104)
+	await get_tree().create_timer(0.65).timeout
+	await tap(KEY_E)
+	check(port.dialogue.is_open, "Nell greeting")
+	await get_tree().create_timer(3.4).timeout
+	await tap(KEY_E)
+	await get_tree().create_timer(2.6).timeout
+	await tap(KEY_ESCAPE)
+	check(port.met, "Nell met")
+	await walk("move_right", 38)
+	await walk("move_down", 130)
+	await get_tree().create_timer(0.8).timeout
+	await tap(KEY_E)
+	check(port.dialogue.is_open and port.focus == 2, "receiver")
+	await get_tree().create_timer(3.35).timeout
+	await tap(KEY_ESCAPE)
+	await tap(KEY_Q)
+	await get_tree().create_timer(1.7).timeout
+	check(port.discovered and port.mira.equipped, "receiver and blade")
+	await walk("move_up", 124)
+	await walk("move_left", 270)
+	await get_tree().create_timer(1.2).timeout
+	check(port.mira.position.y > 2.39, "back in Upper Calloway")
+
+
 func test() -> void:
 	await get_tree().physics_frame
+	check(
+		(
+			port.camera.projection == Camera3D.PROJECTION_ORTHOGONAL
+			and port.camera.rotation_degrees.is_equal_approx(Vector3(-35, 15, 0))
+			and port.camera.size == 10
+		),
+		"approved lens"
+	)
+	var look = port.get_node("Mira/Look")
+	for axis: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var attached := true
+		for i in 8:
+			look.pose(axis, true, 0, 1.82 / 8.0)
+			var hand: Vector3 = look.blade.position - look.blade.basis.y * 0.396
+			attached = (
+				attached
+				and look.blade.visible
+				and hand.y > 0.7
+				and hand.y < 0.83
+				and absf(hand.x) < 0.4
+			)
+		check(attached, "grip range " + str(axis))
 	await walk("move_right", 116)
 	check(absf(port.mira.position.y - 1.2) < 0.25, "mid descent")
 	await walk("move_right", 108)
@@ -103,10 +158,35 @@ func capture() -> void:
 		failed = true
 		return
 	await get_tree().create_timer(3.5).timeout
-	var start := Time.get_ticks_msec()
-	for i in 30:
-		await RenderingServer.frame_post_draw
-	print("30 frame FPS: ", 30000.0 / (Time.get_ticks_msec() - start))
+	var view := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	for sample in 3:
+		var start := Time.get_ticks_usec()
+		for i in 30:
+			await RenderingServer.frame_post_draw
+		var ms := (Time.get_ticks_usec() - start) / 30000.0
+		print(
+			"ms/FPS/draws/primitives/objects/static MiB/render CPU/GPU ms: ",
+			[
+				ms,
+				1000.0 / ms,
+				RenderingServer.get_rendering_info(
+					RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME
+				),
+				RenderingServer.get_rendering_info(
+					RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME
+				),
+				RenderingServer.get_rendering_info(
+					RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME
+				),
+				OS.get_static_memory_usage() / 1048576.0,
+				RenderingServer.viewport_get_measured_render_time_cpu(view),
+				RenderingServer.viewport_get_measured_render_time_gpu(view)
+			]
+		)
+	RenderingServer.viewport_set_measure_render_time(view, false)
+	if "--bench" in OS.get_cmdline_user_args():
+		return
 	var base: Vector3 = port.camera.rotation_degrees
 	var mark := Vector3(-3.5, 2.4, 0)
 	for angle: Vector2 in [Vector2(30, 0), Vector2(35, 15), Vector2(40, 25)]:
@@ -122,6 +202,23 @@ func capture() -> void:
 	var size: float = port.camera.size
 	port.camera.size = 4.7
 	await shot("close", Vector3(-8, 2.4, 0))
+	port.mira.set_physics_process(false)
+	for i in 8:
+		port.get_node("Mira/Look").pose(Vector2.RIGHT, true, 0, 1.82 / 8.0)
+		await RenderingServer.frame_post_draw
+		check(
+			(
+				get_viewport().get_texture().get_image().save_png(out.path_join("cycle%d.png" % i))
+				== OK
+			),
+			"stride"
+		)
+	port.mira.set_physics_process(true)
+	port.camera.size = size
+	await shot("workshop", Vector3(13.4, 0, 0))
+	port.camera.size = 16
+	await shot("aerials", Vector3(13.4, 0, -1))
+	await shot("chimneys", Vector3(-10.5, 2.4, -1))
 	port.camera.size = size
 	await shot("market", Vector3(-5.6, 2.4, 0))
 	Input.action_press("move_right")

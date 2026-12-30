@@ -46,7 +46,8 @@ rotation_degrees = Vector3(-33, 132, 0)
 light_color = Color(1,0.77,0.63,1)
 light_energy = 0.76
 shadow_enabled = true
-directional_shadow_max_distance = 55.0
+directional_shadow_mode = 0
+directional_shadow_max_distance = 42.0
 
 [node name="Quay" type="Node3D" parent="."]
 script = ExtResource("2")

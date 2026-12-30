@@ -1,5 +1,9 @@
 # Harbor prototype provenance and rebuild
 
+## Milestone 1.75
+
+`python3 tools/living_art.py` (Pillow 13, repository root) reads the existing 1.5 courier, crew and paving PNGs. It articulates pixel rows around joints, draws a blink and a four-frame market cat, and builds a larger seeded, weathered paving repeat. Reimport the five PNGs in Godot. Smoke reuses the battle glow mask; wood and stone impacts use seeded noise and decaying synthesized tones. No external media, score or voice samples added.
+
 ## Milestone 1.5 additions
 
 All ten source PNGs below are original text-prompt v0 image generations for this branch, with the project's battle sprites and courier lore used for direction. No reference game pixels, downloaded models or new fonts. Review assets, not commercial clearance; verify generation terms and visual consistency before release. Run `python3 tools/calloway_art.py` with Pillow 9.4 then reimport Godot. Source plates are in `art_src/port`; only derived files in `art/port` are used in the scene.

@@ -50,17 +50,30 @@ func _ready() -> void:
 	$HUD/Objective.size.x = 204
 	$HUD/Objective/VBox/Header.text = "◆   PORT CALLOWAY"
 	$HUD/Objective/VBox/Header.add_theme_color_override("font_color", Color("ffd18d"))
-	$DialogueBox/Panel.add_theme_stylebox_override("panel", panel(8))
+	var box := panel(8)
+	box.bg_color = Color("102033fa")
+	box.border_width_top = 2
+	$DialogueBox/Panel.add_theme_stylebox_override("panel", box)
+	$DialogueBox/Panel.visibility_changed.connect(
+		func() -> void:
+			if dialogue.is_open:
+				create_tween().tween_property($DialogueBox/Panel, "modulate:a", 1.0, 0.15).from(
+					0.25
+				)
+	)
+	$DialogueBox/Panel/VBox/Body.add_theme_color_override("font_color", Color("fff2db"))
+	$DialogueBox/Panel/VBox/Hint.add_theme_color_override("font_color", Color("94ded8"))
 	prompt.add_theme_stylebox_override("normal", panel(4))
 	prompt.add_theme_constant_override("outline_size", 0)
 	prompt.add_theme_font_size_override("font_size", 11)
 	for i in 2:
 		var tex: Texture2D = [
-			preload("res://art/port/nell.png"), preload("res://art/port/tovan.png")
+			preload("res://art/port/nell_idle.png"), preload("res://art/port/tovan_idle.png")
 		][i]
 		var person: Sprite3D = $Quay.cutout(
 			tex, POINTS[i], tex.get_width() * (0.023 if i == 0 else 0.025)
 		)
+		person.hframes = 5
 		person.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		person.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var shadow: Sprite3D = $Quay.cutout(
@@ -100,8 +113,14 @@ func target() -> Vector3:
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	for npc in cast:
-		npc.scale.y = 1.0 + 0.014 * sin(elapsed * 2.7 + npc.position.x)
+	for i in cast.size():
+		var npc := cast[i]
+		if dialogue.is_open and focus == i:
+			npc.frame = 2 if mira.position.x < npc.position.x else 3
+		elif i == 0:
+			npc.frame = 3 if fmod(elapsed, 5.2) > 3.6 else int(sin(elapsed * 3) > 0.25)
+		else:
+			npc.frame = 4 if fmod(elapsed, 7.5) > 6.95 else int(sin(elapsed * 1.9) > 0.0)
 	$HUD/Objective.visible = not dialogue.is_open
 	camera.position = camera.position.lerp(target(), 1 - exp(-7 * delta))
 	$Sky/Bay.position.x = -32 - camera.position.x * 2
@@ -122,6 +141,8 @@ func _process(delta: float) -> void:
 			camera.unproject_position(POINTS[focus] + Vector3.UP * (3.4 if focus == 2 else 2.55))
 			- prompt.size / 2
 		)
+	if not $HUD/Keys.visible:
+		return
 	$HUD/Keys.text = (
 		("X  Blade     Y  Lens" if InputHints.uses_gamepad else "Q  Blade     C  Lens")
 		+ (

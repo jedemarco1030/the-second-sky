@@ -14,8 +14,8 @@ func _ready() -> void:
 	shade.scale.y = 2.0
 	shade.position.y = 0.035
 	add_child(shade)
-	actor.texture = preload("res://art/port/courier.png")
-	actor.hframes = 5
+	actor.texture = preload("res://art/port/stride_cycle.png")
+	actor.hframes = 11
 	actor.vframes = 3
 	actor.offset.y = 48
 	actor.pixel_size = 0.023
@@ -30,24 +30,38 @@ func _ready() -> void:
 	pose(Vector2.ZERO, false, 0)
 
 
-func pose(axis: Vector2, armed: bool, delta: float) -> void:
+var stride := 0.0
+const GRIPS := [-1, -1, -1, -16, -12, 0, -4, 15, 11, 0, 4]
+
+
+func pose(axis: Vector2, armed: bool, delta: float, distance := 0.0) -> void:
 	elapsed += delta
-	var step := 0
+	var step := 2 if fmod(elapsed, 4.6) > 4.46 else int(sin(elapsed * 2.6) > 0.28)
 	if axis.length_squared() > 0.01:
-		row = 2 if absf(axis.x) > absf(axis.y) else (1 if axis.y < 0 else 0)
+		row = 2 if absf(axis.x) >= absf(axis.y) else (1 if axis.y < 0 else 0)
 		actor.flip_h = row == 2 and axis.x < 0
-		step = 1 + int(elapsed * 10) % 4
-	actor.frame = row * 5 + step
-	actor.scale.y = 1.0 + sin(elapsed * 3) * 0.018 if step == 0 else 1.0
+	if distance > 0:
+		var previous := int(stride / 0.91)
+		stride += distance
+		if int(stride / 0.91) != previous:
+			get_node("../../Surf").footstep(global_position)
+		step = 3 + int(stride * 8 / 1.82) % 8
+	actor.frame = row * 11 + step
 	var side := -1.0 if actor.flip_h else 1.0
 	blade.visible = armed
-	var grip := 0.34 if row != 2 else [0.04, 0.32, 0.06, 0.37, 0.04][step] as float
+	var grip := float(GRIPS[step]) if row == 2 else (15.0 if row == 0 else -16.0)
 	var hand := Vector3(
-		grip * side, 0.69 + actor.scale.y - 1 + 0.025 * (step % 2), -0.13 if row == 1 else 0.13
+		grip * side * actor.pixel_size,
+		(34 if step == 1 or step == 5 or step == 9 else 33) * actor.pixel_size,
+		0.012
 	)
 	var camera := get_viewport().get_camera_3d()
-	blade.rotation = Vector3(0, camera.rotation.y if camera else 0.0, -side * 0.83)
-	blade.position = hand.rotated(Vector3.UP, blade.rotation.y) + blade.basis.y * 0.47
+	blade.rotation = Vector3(
+		0,
+		camera.rotation.y if camera else 0.0,
+		(-side if row != 1 else 1.0) * (1.32 if row == 2 else 0.83)
+	)
+	blade.position = hand.rotated(Vector3.UP, blade.rotation.y) + blade.basis.y * 0.396
 	var on_steps := absf(global_position.x) < 3
 	shade.rotation.z = -atan(0.4) if on_steps else 0.0
 	shade.position.y = 0.1 if on_steps else 0.035

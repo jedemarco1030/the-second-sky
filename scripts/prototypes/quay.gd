@@ -13,9 +13,9 @@ func terrace(points: PackedVector2Array, height: float) -> void:
 	land.position.y = height
 	land.depth = height + 1.1
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = PAVING
+	mat.albedo_texture = preload("res://art/port/tidestone.png")
 	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3.ONE * 0.12
+	mat.uv1_scale = Vector3.ONE * (0.06 if height > 0 else 0.066)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	land.material = mat
 	add_child(land)
@@ -84,7 +84,15 @@ func market(p: Vector3) -> void:
 		get_child(first).reparent(canopy)
 	block(p + Vector3(0, 0.35, -0.32), Vector3(3.35, 0.7, 1.02), Color.WHITE, WOOD, true)
 	for x: float in [-0.73, 0.71]:
-		cutout(preload("res://art/port/fruit.png"), p + Vector3(x, 0.64, 0.16), 1.45).flip_h = x > 0
+		var stock := (
+			preload("res://art/port/nets.png")
+			if p.x > 0 and x < 0
+			else preload("res://art/port/fruit.png")
+		)
+		var tray := cutout(stock, p + Vector3(x, 0.64, 0.16), 1.42 if x > 0 else 1.58)
+		tray.flip_h = x > 0
+		if x < 0:
+			tray.modulate = Color("bfd6c6")
 	light(p + Vector3(0, 1.4, 0.56))
 
 
@@ -131,7 +139,8 @@ func _ready() -> void:
 			block(Vector3(x, y, -1.53), Vector3(0.28, 0.14, 0.28), INK)
 	beam(Vector3(-12, 5.09, -0.34), Vector3(-12, 5.09, 0.08), 0.11)
 	beam(Vector3(-12.38, 5.09, 0.08), Vector3(-11.62, 5.09, 0.08), 0.1)
-	cutout(preload("res://art/port/sign.png"), Vector3(-12, 3.93, 0.09), 0.85)
+	signboard = cutout(preload("res://art/port/sign.png"), Vector3(-12, 5.09, 0.09), 0.85)
+	signboard.offset.y *= -1
 	for i in 8:
 		block(
 			Vector3(16.19 + i * 0.38, 0.13 * i, -0.7), Vector3(0.38, 0.25, 2.4), Color.WHITE, WOOD
@@ -269,26 +278,75 @@ func _ready() -> void:
 	lens.rotation.z = PI / 4
 	var water := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(68, 32)
-	plane.subdivide_width = 120
-	plane.subdivide_depth = 70
+	plane.size = Vector2(68, 20)
+	plane.subdivide_width = 108
+	plane.subdivide_depth = 40
 	var tide := ShaderMaterial.new()
 	tide.shader = preload("res://shaders/inlet.gdshader")
 	tide.set_shader_parameter("waves", preload("res://art/port/waves.png"))
 	plane.material = tide
 	water.mesh = plane
-	water.position = Vector3(0, -0.78, 14)
+	water.position = Vector3(0, -0.78, 10)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
+	var mast := Vector3(13.3, 5.7, -3.1)
+	beam(mast, mast + Vector3.UP * 3.65, 0.15, INK)
+	for i in 4:
+		var joint := mast + Vector3.UP * (2.05 + i * 0.38)
+		var arm := Vector3.RIGHT * (1.66 - i * 0.3)
+		beam(joint - arm, joint + arm, 0.075, BRASS)
+		block(joint, Vector3.ONE * 0.2, INK)
+	for x: float in [10.97, 15.72]:
+		for i in 3:
+			block(
+				Vector3(x, 2.35 + i * 0.18, -1.392),
+				Vector3(0.12, 0.08, 0.06),
+				Color("76e9dd"),
+				null,
+				false,
+				true
+			)
+	for x: float in [-2.8, 2.8]:
+		block(Vector3(x, 2.1, -3.03), Vector3(0.19, 2.67, 0.08), INK)
+		for i in 4:
+			block(Vector3(x, 2.38 + i * 0.27, -2.97), Vector3(0.13, 0.13, 0.04), BRASS if i != 2 else Color("79e0df"), null, false, i == 2).rotation.z = (
+				PI / 4
+			)
+	for i in 2:
+		var cat := cutout(
+			preload("res://art/port/mouser.png"),
+			Vector3(-6.9, 2.4, -0.9) if not i else Vector3(12.3, 0, 1.9),
+			2.4
+		)
+		cat.hframes = 4
+		cats[cat] = cat.position
+	for canopy in canopies:
+		batch_blocks(canopy, lens)
+	batch_blocks(self, lens)
+
+
+var cats: Dictionary[Sprite3D,Vector3] = {}
+var signboard: Sprite3D
 
 
 func _process(delta: float) -> void:
 	clock += delta
+	var wind := sin(clock * 1.6) + 0.42 * sin(clock * 3.2)
+	signboard.rotation.z = wind * 0.048
+	for cat in cats:
+		var t := fposmod(clock + cats[cat].x, 12)
+		var leg := fposmod(t, 6)
+		cat.flip_h = t >= 6
+		cat.position.x = cats[cat].x + (1 if cat.flip_h else -1) * (1.22 - minf(leg, 3) * 0.81)
+		cat.frame = int(leg * 8) % 4 if leg < 3 else 0
+	for lamp in lamps:
+		lamp.light_energy = 1.38 + wind * 0.048 + 0.06 * sin(clock * 8 + lamp.position.x)
 	for canopy in canopies:
 		var offset: Vector3 = $"../Mira".position - canopies[canopy]
 		canopy.visible = offset.z > -0.68 or absf(offset.x + 0.5) > 2.35
+		canopy.position.y = wind * 0.022
 	for leaf in foliage:
-		leaf.rotation.z = sin(clock * 1.6 + leaf.position.x) * 0.025
+		leaf.rotation.z = (wind + sin(clock * 1.6 + leaf.position.x)) * 0.016
 	for boat in boats:
 		boat.position.y = -0.64 + sin(clock * 1.4 + boat.position.x) * 0.08
 		boat.rotation.z = sin(clock + boat.position.x) * 0.024
