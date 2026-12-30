@@ -65,10 +65,10 @@ shape = SubResource("body")
 script = ExtResource("4")
 
 [node name="Camera" type="Camera3D" parent="."]
-rotation_degrees = Vector3(-32,0,0)
+rotation_degrees = Vector3(-35,15,0)
 projection = 1
-size = 11.0
-fov = 24.8
+size = 10.0
+fov = 22.62
 
 [node name="Surf" type="AudioStreamPlayer" parent="."]
 volume_db = -19.0

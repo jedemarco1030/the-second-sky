@@ -1,5 +1,20 @@
 # Harbor prototype provenance and rebuild
 
+## Milestone 1.5 additions
+
+All ten source PNGs below are original text-prompt v0 image generations for this branch, with the project's battle sprites and courier lore used for direction. No reference game pixels, downloaded models or new fonts. Review assets, not commercial clearance; verify generation terms and visual consistency before release. Run `python3 tools/calloway_art.py` with Pillow 9.4 then reimport Godot. Source plates are in `art_src/port`; only derived files in `art/port` are used in the scene.
+
+| Sources | Runtime output / status |
+|---|---|
+| `mira`, `stride` | `courier`: green key, median cleanup, palette reduction, 64×96 cells. Painted turnaround and profile strides, mirrored left, synthesized front/back leg poses. At 48×64 the face and satchel get just two thirds the vertical samples; chose 88 drawn pixels within 96. Needs hand cleanup and consistent satchel placement. |
+| `crew`, `blade` | `nell`, `tovan`, `saber`: idle-only companions, one independent weapon. Retire old blade in this scene only. |
+| `cargo`, `shore`, `fixtures` | Magenta-keyed `nets`, `fruit`, `radio`, `rocks`, `bush`, `flowers`, `dial`, `sign`, `gear`. Review sprite edges and replace major foreground rock and cargo cards with geometry in production. |
+| `paving`, `slate`, `waves` | Separate 256-square material maps; review tiling at alternate zoom. |
+
+Native authored mesh kit and inlet shader; no Blender dependency. Original boat, small grass, distant painted buildings, bay, barrels, glow, shadows and structural planks remain provisional. No new asset is declared final.
+
+## Milestone 1 baseline
+
 | Files | Origin | Status |
 | --- | --- | --- |
 | `art_src/port/{atlas,bay}.png` | Generated for this experiment with v0 image generation, text only. Magenta four-up plate and separate dusk panorama. | Review-only. No third-party asset pack or stated CC license. Verify applicable generation terms and clear or replace before commercial release. |

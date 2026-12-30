@@ -1,4 +1,22 @@
-# Milestone 1 · HD-2D harbor — pending creative review
+# Milestone 1.5 · Port Calloway — visual review candidate
+
+**Launch:** open the repository root in Godot 4.7.2 standard, select `scenes/prototypes/harbor_hd2d.tscn`, press F6. F5 remains the original 2D game. Walk with arrows/WASD or stick/D-pad. Follow the stone steps east to Nell, take the south pier to the receiver or the timber stairs east to the landing, then return west to Tovan. E/Enter/A interacts or advances; Esc/Backspace/B closes. Q/X swaps the blade, C/Y the projection, F3 the diagnostic HUD. Battle and victory return are unchanged. No gameplay milestone advancement.
+
+## What changed
+
+- `scripts/prototypes/harbor_kit.gd` and `quay.gd`: native mesh kit rather than Blender (not installed). Polygon terraces with matching floor collision, angled edges, inn, flowered balconies, gear workshop, awnings, signal arch, boardwalk, light pools and planted retaining walls. The two stair runs use smooth colliders. The market canopy hides on the alley side. `shaders/inlet.gdshader` layers displaced water, moving wave texture and analytic boat/pile foam over the existing panorama. Reflections are painted, not scene reflections; wakes assume fixed moorings.
+- `look.gd` and `harbor.gd`: separate weapon socket, directional 64×96 courier, companion idles, contact shadows, bounds, objective, prompt, dialogue and diagnostic styles scoped to the experiment. `tools/calloway_art.py`, `art_src/port`, `art/port`: [source and temporary asset register](asset-licenses.md). No runtime service or changes to `walker.gd`, original art, main scene or shared HUD.
+- `tools/port_test.gd`: retains old assertions, adds F3 and timber traversal. Capture mode stages positions in the playable scene; walking uses actual input. Compare the three paired pitch/yaw settings at the same stair mark, not an exhaustive sweep. 30°/0° flattens the road; 40°/25° exposes paving but compresses silhouettes and crops the moon. **35° down, 15° yaw, orthographic size 10** keeps the stair silhouette and reveals the moon at mid-descent. Perspective 22.62° adds convergence but less consistent scale. The close-up is a separate zoom study.
+
+## Evidence and limitations
+
+Baseline and revised smoke, harbor and simulation runs passed. Attack loses in 19, Guard wins in 60, Breakwater wins in 18. Revised harbor: 14 checks including interaction, ascent, equipment, developer panel and battle routing. Reproduce with the headless commands below; for rendered runs use `--resolution 1920x1080` for both methods and different output folders. 30 entrance frames under Linux Xvfb, Mesa llvmpipe, dummy audio: Compatibility 5.85 FPS, Forward+ 2.16 FPS. GL VSync unavailable. Compatibility is slower than the previous 12.90 FPS software sample. Profile repeated mesh draws, lights and overdraw before expansion. No hardware, export or physical controller certification.
+
+The second pass corrected water striping, weapon alignment, stall duplication and eastern access. Remaining work: replace repeated housing and isolated east landing with bespoke silhouettes and connecting scenery, refine shore cards, animate companions and front/back strides by hand, test extreme corner occlusion and transitions, and tune collision around small props. No full ambient occlusion pass or dynamic reflections. Keep the review gate closed until creative approval.
+
+---
+
+# Archived Milestone 1 · HD-2D harbor
 
 ## Audit and launch
 

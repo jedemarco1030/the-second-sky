@@ -28,12 +28,47 @@ var cast: Array[Sprite3D] = []
 @onready var prompt: Label = $HUD/Prompt
 
 
+func panel(pad: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("112232ef")
+	box.set_border_width_all(1)
+	box.border_color = Color("e6b676")
+	box.set_corner_radius_all(4)
+	box.shadow_size = 3
+	box.shadow_color = Color("16132670")
+	box.content_margin_left = pad * 2
+	box.content_margin_right = pad * 2
+	box.content_margin_top = pad
+	box.content_margin_bottom = pad
+	return box
+
+
 func _ready() -> void:
+	$HUD/Keys.hide()
+	$HUD/Controls.hide()
+	$HUD/Objective.add_theme_stylebox_override("panel", panel(6))
+	$HUD/Objective.size.x = 204
+	$HUD/Objective/VBox/Header.text = "◆   PORT CALLOWAY"
+	$HUD/Objective/VBox/Header.add_theme_color_override("font_color", Color("ffd18d"))
+	$DialogueBox/Panel.add_theme_stylebox_override("panel", panel(8))
+	prompt.add_theme_stylebox_override("normal", panel(4))
+	prompt.add_theme_constant_override("outline_size", 0)
+	prompt.add_theme_font_size_override("font_size", 11)
 	for i in 2:
+		var tex: Texture2D = [
+			preload("res://art/port/nell.png"), preload("res://art/port/tovan.png")
+		][i]
 		var person: Sprite3D = $Quay.cutout(
-			[preload("res://art/nell.png"), preload("res://art/tovan.png")][i], POINTS[i], 2.72
+			tex, POINTS[i], tex.get_width() * (0.023 if i == 0 else 0.025)
 		)
-		person.hframes = 2
+		person.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		person.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		var shadow: Sprite3D = $Quay.cutout(
+			preload("res://art/battle/fx_shadow.png"), POINTS[i] + Vector3.UP * 0.03, 1.45
+		)
+		shadow.offset = Vector2.ZERO
+		shadow.rotation.x = -PI / 2
+		shadow.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 		person.modulate = Color.WHITE
 		cast.append(person)
 		$Quay.barrier(POINTS[i] + Vector3.UP, Vector3(0.72, 2, 0.6))
@@ -60,13 +95,14 @@ func _ready() -> void:
 
 func target() -> Vector3:
 	var p := mira.position
-	return Vector3(clampf(p.x, -8.8, 10.8), p.y + 1.68, clampf(p.z, -1, 6.4)) + camera.basis.z * 25
+	return Vector3(clampf(p.x, -9.8, 19.2), p.y + 1.68, clampf(p.z, -1, 6.4)) + camera.basis.z * 25
 
 
 func _process(delta: float) -> void:
 	elapsed += delta
 	for npc in cast:
-		npc.frame = int(elapsed * 1.5) % 2
+		npc.scale.y = 1.0 + 0.014 * sin(elapsed * 2.7 + npc.position.x)
+	$HUD/Objective.visible = not dialogue.is_open
 	camera.position = camera.position.lerp(target(), 1 - exp(-7 * delta))
 	$Sky/Bay.position.x = -32 - camera.position.x * 2
 	if not arrived and mira.position.x >= 3:
@@ -93,6 +129,15 @@ func _process(delta: float) -> void:
 			if camera.projection == Camera3D.PROJECTION_ORTHOGONAL
 			else "  ·  Perspective"
 		)
+		+ (
+			"\n%s  ·  %d FPS  ·  %d°  ·  %s"
+			% [
+				RenderingServer.get_current_rendering_method(),
+				Engine.get_frames_per_second(),
+				-camera.rotation_degrees.x,
+				"Armed" if $Mira.equipped else "Unarmed"
+			]
+		)
 	)
 
 
@@ -101,7 +146,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var key: int = event.keycode if event is InputEventKey else KEY_NONE
 	var button: int = event.button_index if event is InputEventJoypadButton else JOY_BUTTON_INVALID
-	if key == KEY_Q or button == JOY_BUTTON_X:
+	if key == KEY_F3:
+		$HUD/Keys.visible = not $HUD/Keys.visible
+		$HUD/Controls.visible = $HUD/Keys.visible
+	elif key == KEY_Q or button == JOY_BUTTON_X:
 		$Mira.equipped = not $Mira.equipped
 	elif key == KEY_C or button == JOY_BUTTON_Y:
 		camera.projection = (

@@ -62,6 +62,14 @@ func test() -> void:
 		port.mira.equipped and port.camera.projection == Camera3D.PROJECTION_PERSPECTIVE,
 		"equipment and camera"
 	)
+	await tap(KEY_F3)
+	check(port.get_node("HUD/Keys").visible, "developer panel")
+	await tap(KEY_F3)
+	check(not port.get_node("HUD/Keys").visible, "clean view")
+	await walk("move_right", 192)
+	check(port.mira.position.y > 1 and port.mira.position.x > 19, "timber stair ascent")
+	await walk("move_left", 192)
+	check(port.mira.position.y < 0.1 and port.focus == 0, "timber stair descent")
 	await walk("move_right", 35)
 	await walk("move_down", 145)
 	check(port.focus == 2 and port.mira.position.z < 9.0, "gauge collision")
@@ -99,11 +107,32 @@ func capture() -> void:
 	for i in 30:
 		await RenderingServer.frame_post_draw
 	print("30 frame FPS: ", 30000.0 / (Time.get_ticks_msec() - start))
+	var base: Vector3 = port.camera.rotation_degrees
+	var mark := Vector3(-3.5, 2.4, 0)
+	for angle: Vector2 in [Vector2(30, 0), Vector2(35, 15), Vector2(40, 25)]:
+		port.camera.rotation_degrees = Vector3(-angle.x, angle.y, 0)
+		for mode in [Camera3D.PROJECTION_ORTHOGONAL, Camera3D.PROJECTION_PERSPECTIVE]:
+			port.camera.projection = mode
+			await shot(
+				"%d-%d-%s" % [angle.x, angle.y, "ortho" if mode == 1 else "perspective"], mark
+			)
+	port.camera.rotation_degrees = base
+	port.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	await shot("entrance", Vector3(-8, 2.4, 0))
+	var size: float = port.camera.size
+	port.camera.size = 4.7
+	await shot("close", Vector3(-8, 2.4, 0))
+	port.camera.size = size
+	await shot("market", Vector3(-5.6, 2.4, 0))
+	Input.action_press("move_right")
+	await shot("walking", Vector3(-7.6, 2.4, 0))
+	Input.action_release("move_right")
 	await shot("architecture", Vector3(-11, 2.4, 0))
 	await shot("top", Vector3(-3.5, 2.4, 0))
 	await shot("middle", Vector3(0, 1.2, 0))
+	await shot("waterfront", Vector3(9.5, 0, 3.2))
 	await shot("dock", Vector3(9.5, 0, 8))
+	await shot("gangway", Vector3(17.5, 0.53, -0.7))
 	var pier := Vector3(8.42, 0, 0.2)
 	await shot("nell", pier)
 	await tap(KEY_Q)
