@@ -13,6 +13,7 @@ namespace SecondSky
         public FollowCamera follow;
         public Npc nell;
         public WeaponMount weapons;
+        public SkyBackdrop backdrop;
 
         private bool _ready;
 

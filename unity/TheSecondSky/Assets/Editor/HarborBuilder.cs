@@ -20,13 +20,25 @@ namespace SecondSky.EditorTools
 
         public const float PlazaTop = 2.4f;
         public const float WaterLevel = -0.35f;
+        // glTFast imports the character glTFs at about 2.2 m; 0.8 brings Mira to ~1.73 m.
         private const float CastScale = 0.8f;
+
+        // The signal arcade stands 3.6 m behind the stair centreline, as in the Godot quay,
+        // so the painted moon shows through it when the camera frames the stairs.
+        public const float ArchX = 5.25f;
+        public const float ArchZ = 4.6f;
+        public const float ArchSpring = 3.76f;
+        public const float ArchRadius = 2.6f;
+        public static readonly Vector3 ArchCentre = new(ArchX, ArchSpring, ArchZ);
+        public static readonly Vector3 StairStand = new(5.25f, 1.2f, 1f);
+        private const string BackdropTexture = "Assets/Art/Environment/bay.png";
 
         private static readonly Dictionary<string, Material> Materials = new();
         private static readonly Dictionary<string, Mesh> Meshes = new();
         private static Mesh _meshContainer;
         private static Transform _root;
         private static System.Random _rng;
+        private static Material _backdrop;
 
         [MenuItem("Second Sky/Build Harbor Scene")]
         public static void Build()
@@ -44,12 +56,15 @@ namespace SecondSky.EditorTools
             // glTFast picks shaders for the active pipeline at import time.
             foreach (var model in new[] { "mira_38", "tovan", "nell", "sword", "rapier" })
                 AssetDatabase.ImportAsset($"Assets/Art/Characters/{model}.glb", ImportAssetOptions.ForceUpdate);
+            // Reimporting while the scene is under construction invalidates objects already built in it.
+            _backdrop = BackdropMaterial();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             _root = new GameObject("Harbor").transform;
 
             Lighting();
             Plaza();
             Stairs();
+            SignalArch();
             Waterfront();
             Houses();
             Market();
@@ -190,14 +205,50 @@ namespace SecondSky.EditorTools
             }
         }
 
+        /// <summary>The signal arcade: stone pillars, a voussoir arch with brass banding and a crystal keystone.</summary>
+        private static void SignalArch()
+        {
+            var arch = Group("SignalArch");
+            const float front = -0.56f;
+            foreach (int side in new[] { -1, 1 })
+            {
+                float x = ArchX + side * ArchRadius;
+                Box(arch, "Pillar", new Vector3(x, 1.38f, ArchZ), new Vector3(0.72f, 4.8f, 1.1f), "PillarStone", 0.05f, collider: true);
+                Box(arch, "Cap", new Vector3(x, 3.62f, ArchZ), new Vector3(0.97f, 0.38f, 1.28f), "Ink", 0.05f);
+                for (int i = 0; i < 4; i++)
+                {
+                    var inlay = Box(arch, "Inlay", new Vector3(x, 2.5f + i * 0.32f, ArchZ + front), Vector3.one * 0.16f,
+                        i % 2 == 0 ? "Brass" : "Crystal", 0.02f);
+                    inlay.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                }
+            }
+
+            float chord = ArchRadius * Mathf.PI / 13f;
+            for (int i = -6; i <= 6; i++)
+            {
+                float angle = i * Mathf.PI / 13f;
+                var p = new Vector3(ArchX + ArchRadius * Mathf.Sin(angle), ArchSpring + ArchRadius * Mathf.Cos(angle), ArchZ);
+                var rotation = Quaternion.Euler(0f, 0f, -angle * Mathf.Rad2Deg);
+                Box(arch, "Voussoir", p, new Vector3(chord + 0.03f, 0.55f, 1f), "ArchStone", 0.05f)
+                    .transform.localRotation = rotation;
+                Box(arch, "Band", p + new Vector3(0f, 0f, -0.52f), new Vector3(chord - 0.08f, 0.09f, 0.06f), "Brass", 0.02f)
+                    .transform.localRotation = rotation;
+            }
+
+            var top = new Vector3(ArchX, ArchSpring + ArchRadius, ArchZ);
+            Box(arch, "KeystoneSetting", top + new Vector3(0f, 0f, -0.57f), new Vector3(0.64f, 0.64f, 0.16f), "Ink", 0.03f)
+                .transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            Box(arch, "Keystone", top + new Vector3(0f, 0f, -0.68f), new Vector3(0.36f, 0.36f, 0.1f), "Crystal", 0.02f)
+                .transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        }
+
         private static void Waterfront()
         {
             var front = Group("Waterfront");
             Box(front, "Quay", new Vector3(12.75f, -0.7f, 1.5f), new Vector3(10.5f, 1.4f, 11f), "SeaWall", 0.12f, collider: true);
             Paving(front, new Vector2(7.5f, -4f), new Vector2(18f, 7f), 0f, 1.18f);
             WallCourses(front, 7.5f, 18f, -4.02f, -1f, 0f);
-            // Back wall under the plaza so the quay reads as a lower terrace.
-            Box(front, "Retaining", new Vector3(5.25f, 1.2f, 5.25f), new Vector3(4.5f, 2.4f, 3.5f), "SeaWall", 0.1f, collider: true);
+            // Behind the stairs stays open: the painted bay shows through the signal arch, as in Godot.
 
             var pier = Group("Pier");
             Box(pier, "Deck", new Vector3(12.25f, -0.08f, -8f), new Vector3(2.8f, 0.16f, 8f), "Deck", 0.03f, collider: true);
@@ -219,8 +270,9 @@ namespace SecondSky.EditorTools
             var water = GameObject.CreatePrimitive(PrimitiveType.Plane);
             water.name = "Water";
             water.transform.SetParent(sea);
-            water.transform.position = new Vector3(0f, WaterLevel, -10f);
-            water.transform.localScale = new Vector3(30f, 1f, 20f);
+            // Like Godot's 68 x 20 m plane, the 3D sea stops at the quay so the painted bay shows behind it.
+            water.transform.position = new Vector3(3f, WaterLevel, -8f);
+            water.transform.localScale = new Vector3(6.8f, 1f, 2.4f);
             Object.DestroyImmediate(water.GetComponent<Collider>());
             water.GetComponent<MeshRenderer>().sharedMaterial = Mat("Water");
 
@@ -248,9 +300,10 @@ namespace SecondSky.EditorTools
         private static void Houses()
         {
             var houses = Group("Houses");
-            House(houses, "Inn", new Vector3(-12f, PlazaTop, 9.5f), new Vector3(6.2f, 5.4f, 5f), "RoofTeal", "Plaster", 0);
-            House(houses, "Moonhouse", new Vector3(-4.8f, PlazaTop, 9.5f), new Vector3(7f, 6f, 5f), "RoofBlue", "PlasterPink", 1);
-            House(houses, "Grocer", new Vector3(2.2f, PlazaTop, 9.5f), new Vector3(6f, 5.2f, 5f), "RoofTeal", "Plaster", 2);
+            // The plaza row ends at x = 0 so nothing stands in the sightline through the signal arch.
+            House(houses, "Inn", new Vector3(-13.3f, PlazaTop, 9.5f), new Vector3(5.2f, 5.4f, 5f), "RoofTeal", "Plaster", 0);
+            House(houses, "Moonhouse", new Vector3(-7.9f, PlazaTop, 9.5f), new Vector3(5.4f, 6f, 5f), "RoofBlue", "PlasterPink", 1);
+            House(houses, "Grocer", new Vector3(-2.5f, PlazaTop, 9.5f), new Vector3(5f, 5.2f, 5f), "RoofTeal", "Plaster", 2);
             House(houses, "Workshop", new Vector3(13.5f, 0f, 9.5f), new Vector3(8f, 6.2f, 5f), "RoofBlue", "PlasterPink", 3);
         }
 
@@ -390,7 +443,7 @@ namespace SecondSky.EditorTools
         {
             var props = Group("Props");
             Lamp(props, new Vector3(-7.8f, PlazaTop, 5.6f));
-            Lamp(props, new Vector3(2.6f, PlazaTop, 3.8f));
+            Lamp(props, new Vector3(1.9f, PlazaTop, 3.3f));
             Lamp(props, new Vector3(8.2f, 0f, 3.8f));
             Lamp(props, new Vector3(16.5f, 0f, 3.8f));
 
@@ -534,7 +587,9 @@ namespace SecondSky.EditorTools
             cam.orthographicSize = FollowCamera.GodotSize * 0.5f;
             cam.nearClipPlane = 0.3f;
             cam.farClipPlane = 140f;
-            cam.clearFlags = CameraClearFlags.Skybox;
+            // The painted backdrop fills the frame; a skybox pass would draw over it where nothing writes depth.
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.16f, 0.17f, 0.33f);
             var data = cam.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
@@ -569,9 +624,10 @@ namespace SecondSky.EditorTools
         {
             var mira = Character("Mira", "mira_38", new Vector3(-2.5f, PlazaTop, 0.6f), 160f);
             var body = mira.gameObject.AddComponent<CharacterController>();
-            body.height = 1.45f;
-            body.radius = 0.3f;
-            body.center = new Vector3(0f, 0.74f, 0f);
+            // Godot's CapsuleShape3D: height 1.54, radius 0.32, centred 0.77 m up.
+            body.height = 1.54f;
+            body.radius = 0.32f;
+            body.center = new Vector3(0f, 0.77f, 0f);
             body.stepOffset = 0.35f;
             body.slopeLimit = 50f;
 
@@ -584,6 +640,8 @@ namespace SecondSky.EditorTools
             var controller = mira.gameObject.AddComponent<MiraController>();
             controller.Configure(mira.GetComponent<CharacterRig>(), weapons, follow);
             follow.Configure(mira, new Vector2(-12f, -1.5f), new Vector2(14f, 2.5f));
+            var backdrop = cam.gameObject.AddComponent<SkyBackdrop>();
+            backdrop.Configure(_backdrop, follow, ArchCentre, StairStand + Vector3.up * FollowCamera.GodotFocusHeight);
 
             var tovan = Character("Tovan", "tovan", new Vector3(-6.4f, PlazaTop, 2.2f), 200f);
             var tovanNpc = tovan.gameObject.AddComponent<Npc>();
@@ -607,6 +665,27 @@ namespace SecondSky.EditorTools
             boot.follow = follow;
             boot.nell = nellNpc;
             boot.weapons = weapons;
+            boot.backdrop = backdrop;
+        }
+
+        private static Material BackdropMaterial()
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(BackdropTexture);
+            importer.textureType = TextureImporterType.Default;
+            importer.sRGBTexture = true;
+            importer.mipmapEnabled = false;
+            importer.filterMode = FilterMode.Point;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.SaveAndReimport();
+
+            var shader = Shader.Find("SecondSky/Backdrop");
+            if (shader == null) throw new System.Exception("Missing shader SecondSky/Backdrop");
+            var mat = new Material(shader) { name = "Backdrop" };
+            mat.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(BackdropTexture));
+            SaveMaterial(mat);
+            return mat;
         }
 
         private static Transform Character(string name, string model, Vector3 at, float yaw)
@@ -733,6 +812,10 @@ namespace SecondSky.EditorTools
             ["Rock"] = (new Color(0.42f, 0.42f, 0.46f), 0.2f, Color.black),
             ["RockMoss"] = (new Color(0.36f, 0.46f, 0.36f), 0.2f, Color.black),
             ["Water"] = (new Color(0.12f, 0.48f, 0.58f), 0.92f, Color.black),
+            ["ArchStone"] = (new Color(0.84f, 0.71f, 0.6f), 0.2f, Color.black),
+            ["PillarStone"] = (new Color(0.71f, 0.6f, 0.59f), 0.18f, Color.black),
+            ["Ink"] = (new Color(0.12f, 0.12f, 0.19f), 0.35f, Color.black),
+            ["Crystal"] = (new Color(0.4f, 1f, 1f), 0.8f, new Color(0.3f, 0.95f, 1f) * 2.2f),
         };
 
         private static Material Mat(string name)

@@ -3,13 +3,6 @@ using UnityEngine;
 
 namespace SecondSky
 {
-    public sealed class Npc : MonoBehaviour
-    {
-        public string displayName = "Nell";
-        public float talkRadius = 2.2f;
-        public bool canTalk = true;
-    }
-
     /// <summary>Owns story state, the interaction prompt and the Nell conversation.</summary>
     public sealed class HarborDirector : MonoBehaviour
     {

@@ -18,7 +18,9 @@ namespace SecondSky
         [SerializeField] private Transform target;
         [SerializeField] private float yaw = DefaultYaw;
         [SerializeField] private float distance = 40f;
-        [SerializeField] private Vector3 focusOffset = new(0f, 0.9f, 0f);
+        public const float GodotFocusHeight = 1.68f;
+
+        [SerializeField] private Vector3 focusOffset = new(0f, GodotFocusHeight, 0f);
         [SerializeField] private float sharpness = 6f;
         [SerializeField] private Vector2 boundsMin = new(-15f, -2f);
         [SerializeField] private Vector2 boundsMax = new(12f, 1.5f);
