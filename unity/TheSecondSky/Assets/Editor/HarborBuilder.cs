@@ -56,6 +56,8 @@ namespace SecondSky.EditorTools
             // glTFast picks shaders for the active pipeline at import time.
             foreach (var model in new[] { "mira_38", "tovan", "nell", "sword", "rapier" })
                 AssetDatabase.ImportAsset($"Assets/Art/Characters/{model}.glb", ImportAssetOptions.ForceUpdate);
+            foreach (var path in Directory.GetFiles(EnvModels, "*.glb"))
+                AssetDatabase.ImportAsset(path.Replace('\\', '/'), ImportAssetOptions.ForceUpdate);
             // Reimporting while the scene is under construction invalidates objects already built in it.
             _backdrop = BackdropMaterial();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -73,6 +75,7 @@ namespace SecondSky.EditorTools
 
             var cam = CameraRig(pipeline);
             Cast(cam);
+            Reflections();
 
             AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -99,10 +102,22 @@ namespace SecondSky.EditorTools
 
             pipeline.msaaSampleCount = 4;
             pipeline.supportsHDR = true;
-            pipeline.shadowDistance = 60f;
+            pipeline.shadowDistance = 45f;
             pipeline.shadowCascadeCount = 2;
+            pipeline.cascade2Split = 0.3f;
+            pipeline.shadowDepthBias = 0.6f;
+            pipeline.shadowNormalBias = 0.5f;
             pipeline.renderScale = 1f;
+            // The water shader reads scene depth for its depth tint and shore foam.
+            pipeline.supportsCameraDepthTexture = true;
+            var pipelineSettings = new SerializedObject(pipeline);
+            SetProperty(pipelineSettings, "m_MainLightShadowmapResolution", 4096);
+            SetProperty(pipelineSettings, "m_SoftShadowsSupported", true);
+            SetProperty(pipelineSettings, "m_SoftShadowQuality", 3);
+            SetProperty(pipelineSettings, "m_AdditionalLightShadowsSupported", true);
+            pipelineSettings.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(pipeline);
+            AmbientOcclusion(AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath));
 
             GraphicsSettings.defaultRenderPipeline = pipeline;
             for (int i = 0; i < QualitySettings.names.Length; i++)
@@ -148,35 +163,31 @@ namespace SecondSky.EditorTools
         }
 
         // ---------------------------------------------------------------- terrain
+        // Visuals come from the generated kit (tools/environment). World-placed assets are authored in
+        // scene coordinates and sit at the origin; colliders keep the shapes gameplay was tuned against.
 
         private static void Plaza()
         {
             var plaza = Group("Plaza");
-            // Solid block the plaza stands on; its front face is the sea wall.
-            Box(plaza, "Foundation", new Vector3(-6.5f, (PlazaTop - 1.4f) / 2f, 1.5f),
-                new Vector3(19f, PlazaTop + 1.4f, 11f), "SeaWall", 0.15f, collider: true);
-            Paving(plaza, new Vector2(-16f, -4f), new Vector2(3f, 7f), PlazaTop, 1.18f);
-            WallCourses(plaza, -16f, 3f, -4.02f, -1f, PlazaTop);
+            Collider(plaza, "Foundation", new Vector3(-6.5f, (PlazaTop - 1.4f) / 2f, 1.5f), new Vector3(19f, PlazaTop + 1.4f, 11f));
+            Env("cobble_plaza", plaza, Vector3.zero);
+            Env("seawall_plaza", plaza, Vector3.zero);
             Fence(plaza, new Vector3(-15.6f, PlazaTop, -3.7f), new Vector3(2.6f, PlazaTop, -3.7f));
             Fence(plaza, new Vector3(-15.6f, PlazaTop, -3.7f), new Vector3(-15.6f, PlazaTop, 6.6f));
 
-            for (float x = -15f; x < 2.5f; x += 2.6f)
-                Bush(plaza, new Vector3(x + Rand(-0.3f, 0.3f), PlazaTop - 0.9f, -4.35f), 0.9f, "Leaf", "Fruit");
+            foreach (float x in new[] { -13.8f, -9.2f, -4.1f, 0.6f })
+                Env("hanging_vines", plaza, new Vector3(x + Rand(-0.4f, 0.4f), PlazaTop + 0.02f, -4.08f), Rand(-6f, 6f));
+            foreach (float x in new[] { -11.5f, -6.6f, -1.4f })
+                Env("ivy_patch", plaza, new Vector3(x, -0.9f, -4.12f));
+            for (float x = -15f; x < 2.5f; x += 3.1f)
+                Env("grass_tuft", plaza, new Vector3(x + Rand(-0.4f, 0.4f), PlazaTop + 0.02f, -3.35f), Rand(0f, 360f), Rand(0.8f, 1.1f));
         }
 
         private static void Stairs()
         {
             var stairs = Group("Stairs");
-            const int steps = 8;
             const float startX = 3f, endX = 7.5f, zMin = -1.5f, zMax = 3.5f;
-            float run = (endX - startX) / steps;
-            for (int i = 0; i < steps; i++)
-            {
-                float top = PlazaTop - (i + 1) * PlazaTop / steps;
-                float x = startX + (i + 0.5f) * run;
-                Box(stairs, $"Step{i}", new Vector3(x, (top - 1.4f) / 2f, (zMin + zMax) / 2f),
-                    new Vector3(run + 0.02f, top + 1.4f, zMax - zMin), i % 2 == 0 ? "StepA" : "StepB", 0.04f);
-            }
+            Env("harbor_stairs", stairs, Vector3.zero);
 
             // Walkable ramp collider under the visual steps.
             var ramp = new GameObject("RampCollider").AddComponent<BoxCollider>();
@@ -186,80 +197,30 @@ namespace SecondSky.EditorTools
             ramp.transform.SetPositionAndRotation(new Vector3((startX + endX) / 2f, PlazaTop / 2f - 0.1f, (zMin + zMax) / 2f),
                 Quaternion.Euler(0f, 0f, -angle));
             ramp.size = new Vector3(length, 0.2f, zMax - zMin);
-
-            foreach (float z in new[] { zMin + 0.15f, zMax - 0.15f })
-            {
-                Box(stairs, "Cheek", new Vector3((startX + endX) / 2f, PlazaTop / 2f - 0.25f, z),
-                    new Vector3(endX - startX, 0.5f, 0.3f), "Timber", 0.05f)
-                    .transform.rotation = Quaternion.Euler(0f, 0f, -angle);
-                var rail = Box(stairs, "Rail", new Vector3((startX + endX) / 2f, PlazaTop / 2f + 0.75f, z),
-                    new Vector3(length, 0.12f, 0.12f), "Brass", 0.04f);
-                rail.transform.rotation = Quaternion.Euler(0f, 0f, -angle);
-                for (int i = 0; i <= 4; i++)
-                {
-                    float t = i / 4f;
-                    float x = Mathf.Lerp(startX, endX, t);
-                    float y = Mathf.Lerp(PlazaTop, 0f, t);
-                    Box(stairs, "Baluster", new Vector3(x, y + 0.45f, z), new Vector3(0.14f, 0.9f, 0.14f), "TimberDark", 0.03f);
-                }
-            }
         }
 
-        /// <summary>The signal arcade: stone pillars, a voussoir arch with brass banding and a crystal keystone.</summary>
+        /// <summary>The signal arcade: wedge-stone arch, brass bands and a crystal keystone.</summary>
         private static void SignalArch()
         {
             var arch = Group("SignalArch");
-            const float front = -0.56f;
+            Env("signal_arch", arch, Vector3.zero);
             foreach (int side in new[] { -1, 1 })
-            {
-                float x = ArchX + side * ArchRadius;
-                Box(arch, "Pillar", new Vector3(x, 1.38f, ArchZ), new Vector3(0.72f, 4.8f, 1.1f), "PillarStone", 0.05f, collider: true);
-                Box(arch, "Cap", new Vector3(x, 3.62f, ArchZ), new Vector3(0.97f, 0.38f, 1.28f), "Ink", 0.05f);
-                for (int i = 0; i < 4; i++)
-                {
-                    var inlay = Box(arch, "Inlay", new Vector3(x, 2.5f + i * 0.32f, ArchZ + front), Vector3.one * 0.16f,
-                        i % 2 == 0 ? "Brass" : "Crystal", 0.02f);
-                    inlay.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-                }
-            }
-
-            float chord = ArchRadius * Mathf.PI / 13f;
-            for (int i = -6; i <= 6; i++)
-            {
-                float angle = i * Mathf.PI / 13f;
-                var p = new Vector3(ArchX + ArchRadius * Mathf.Sin(angle), ArchSpring + ArchRadius * Mathf.Cos(angle), ArchZ);
-                var rotation = Quaternion.Euler(0f, 0f, -angle * Mathf.Rad2Deg);
-                Box(arch, "Voussoir", p, new Vector3(chord + 0.03f, 0.55f, 1f), "ArchStone", 0.05f)
-                    .transform.localRotation = rotation;
-                Box(arch, "Band", p + new Vector3(0f, 0f, -0.52f), new Vector3(chord - 0.08f, 0.09f, 0.06f), "Brass", 0.02f)
-                    .transform.localRotation = rotation;
-            }
-
-            var top = new Vector3(ArchX, ArchSpring + ArchRadius, ArchZ);
-            Box(arch, "KeystoneSetting", top + new Vector3(0f, 0f, -0.57f), new Vector3(0.64f, 0.64f, 0.16f), "Ink", 0.03f)
-                .transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            Box(arch, "Keystone", top + new Vector3(0f, 0f, -0.68f), new Vector3(0.36f, 0.36f, 0.1f), "Crystal", 0.02f)
-                .transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                Collider(arch, "Pillar", new Vector3(ArchX + side * ArchRadius, 1.38f, ArchZ), new Vector3(0.72f, 4.8f, 1.1f));
+            Env("crystal_cluster", arch, new Vector3(ArchX + ArchRadius + 0.75f, 0f, ArchZ - 0.4f), 30f);
+            Env("crystal_cluster", arch, new Vector3(ArchX - ArchRadius - 0.6f, 0f, ArchZ + 0.2f), 190f, 0.8f);
         }
 
         private static void Waterfront()
         {
             var front = Group("Waterfront");
-            Box(front, "Quay", new Vector3(12.75f, -0.7f, 1.5f), new Vector3(10.5f, 1.4f, 11f), "SeaWall", 0.12f, collider: true);
-            Paving(front, new Vector2(7.5f, -4f), new Vector2(18f, 7f), 0f, 1.18f);
-            WallCourses(front, 7.5f, 18f, -4.02f, -1f, 0f);
+            Collider(front, "Quay", new Vector3(12.75f, -0.7f, 1.5f), new Vector3(10.5f, 1.4f, 11f));
+            Env("cobble_quay", front, Vector3.zero);
+            Env("seawall_quay", front, Vector3.zero);
             // Behind the stairs stays open: the painted bay shows through the signal arch, as in Godot.
 
             var pier = Group("Pier");
-            Box(pier, "Deck", new Vector3(12.25f, -0.08f, -8f), new Vector3(2.8f, 0.16f, 8f), "Deck", 0.03f, collider: true);
-            for (float z = -11.8f; z <= -4.2f; z += 0.5f)
-                Box(pier, "Plank", new Vector3(12.25f, 0.005f, z), new Vector3(2.7f, 0.02f, 0.06f), "TimberDark", 0.005f);
-            for (float z = -11.6f; z <= -4.4f; z += 2.4f)
-            foreach (float x in new[] { 10.95f, 13.55f })
-            {
-                Cylinder(pier, "Piling", new Vector3(x, -0.6f, z), new Vector3(0.32f, 0.9f, 0.32f), "TimberDark");
-                Cylinder(pier, "Cap", new Vector3(x, 0.38f, z), new Vector3(0.36f, 0.06f, 0.36f), "Brass");
-            }
+            Env("pier", pier, Vector3.zero);
+            Collider(pier, "Deck", new Vector3(12.25f, -0.08f, -8f), new Vector3(2.8f, 0.16f, 8f));
             Fence(front, new Vector3(7.8f, 0f, -3.7f), new Vector3(10.8f, 0f, -3.7f));
             Fence(front, new Vector3(13.7f, 0f, -3.7f), new Vector3(17.7f, 0f, -3.7f));
         }
@@ -274,24 +235,15 @@ namespace SecondSky.EditorTools
             water.transform.position = new Vector3(3f, WaterLevel, -8f);
             water.transform.localScale = new Vector3(6.8f, 1f, 2.4f);
             Object.DestroyImmediate(water.GetComponent<Collider>());
-            water.GetComponent<MeshRenderer>().sharedMaterial = Mat("Water");
+            var renderer = water.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = WaterMaterial();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
 
-            for (int i = 0; i < 14; i++)
-            {
-                float x = Rand(-16f, 18f);
-                var rock = Sphere(sea, "Rock", new Vector3(x, WaterLevel + Rand(-0.1f, 0.15f), Rand(-5.2f, -4.4f)),
-                    new Vector3(Rand(0.7f, 1.5f), Rand(0.5f, 0.9f), Rand(0.6f, 1.1f)), i % 3 == 0 ? "RockMoss" : "Rock");
-                rock.transform.rotation = Quaternion.Euler(Rand(-15f, 15f), Rand(0f, 360f), Rand(-10f, 10f));
-            }
+            Env("shore_rocks", sea, Vector3.zero);
 
             var boat = Group("Boat", sea);
-            boat.position = new Vector3(6.5f, WaterLevel, -8.5f);
-            boat.rotation = Quaternion.Euler(0f, 18f, 0f);
-            Box(boat, "Hull", new Vector3(0f, 0.15f, 0f), new Vector3(1.6f, 0.7f, 4.2f), "Hull", 0.3f);
-            Box(boat, "Gunwale", new Vector3(0f, 0.52f, 0f), new Vector3(1.7f, 0.1f, 4.3f), "TimberDark", 0.05f);
-            Box(boat, "Deck", new Vector3(0f, 0.45f, 0f), new Vector3(1.4f, 0.06f, 4f), "Deck", 0.02f);
-            Cylinder(boat, "Mast", new Vector3(0f, 2.2f, 0.3f), new Vector3(0.12f, 1.8f, 0.12f), "TimberDark");
-            Box(boat, "Sail", new Vector3(0f, 2.3f, -0.45f), new Vector3(0.04f, 2.4f, 1.4f), "Canvas", 0.02f);
+            boat.SetPositionAndRotation(new Vector3(6.5f, WaterLevel, -8.5f), Quaternion.Euler(0f, 18f, 0f));
+            Env("fishing_boat", boat, boat.position, 18f).gameObject.isStatic = false;
             boat.gameObject.AddComponent<Bob>();
         }
 
@@ -301,105 +253,16 @@ namespace SecondSky.EditorTools
         {
             var houses = Group("Houses");
             // The plaza row ends at x = 0 so nothing stands in the sightline through the signal arch.
-            House(houses, "Inn", new Vector3(-13.3f, PlazaTop, 9.5f), new Vector3(5.2f, 5.4f, 5f), "RoofTeal", "Plaster", 0);
-            House(houses, "Moonhouse", new Vector3(-7.9f, PlazaTop, 9.5f), new Vector3(5.4f, 6f, 5f), "RoofBlue", "PlasterPink", 1);
-            House(houses, "Grocer", new Vector3(-2.5f, PlazaTop, 9.5f), new Vector3(5f, 5.2f, 5f), "RoofTeal", "Plaster", 2);
-            House(houses, "Workshop", new Vector3(13.5f, 0f, 9.5f), new Vector3(8f, 6.2f, 5f), "RoofBlue", "PlasterPink", 3);
+            House(houses, "house_inn", new Vector3(-13.3f, PlazaTop, 9.5f), 5.2f, 5.4f);
+            House(houses, "house_moonhouse", new Vector3(-7.9f, PlazaTop, 9.5f), 5.4f, 6f);
+            House(houses, "house_grocer", new Vector3(-2.5f, PlazaTop, 9.5f), 5f, 5.2f);
+            House(houses, "house_workshop", new Vector3(13.5f, 0f, 9.5f), 8f, 6.2f);
         }
 
-        private static void House(Transform parent, string name, Vector3 basePos, Vector3 size, string roof, string wall, int variant)
+        private static void House(Transform parent, string asset, Vector3 basePos, float width, float height)
         {
-            var house = Group(name, parent);
-            house.position = basePos;
-            float w = size.x, h = size.y, d = size.z;
-            float front = -d / 2f - 0.04f;
-
-            Box(house, "Walls", new Vector3(0f, h / 2f, 0f), size, wall, 0.08f, collider: true);
-            Box(house, "Plinth", new Vector3(0f, 0.3f, 0f), new Vector3(w + 0.16f, 0.6f, d + 0.16f), "SeaWall", 0.06f);
-
-            // Timber framing on the street face.
-            foreach (float y in new[] { 0.62f, h * 0.48f, h - 0.1f })
-                Box(house, "Beam", new Vector3(0f, y, front), new Vector3(w + 0.1f, 0.2f, 0.16f), "Timber", 0.03f);
-            for (int i = 0; i <= 4; i++)
-                Box(house, "Post", new Vector3(-w / 2f + i * w / 4f, h / 2f, front), new Vector3(0.2f, h, 0.16f), "Timber", 0.03f);
-            foreach (float s in new[] { -1f, 1f })
-            {
-                var brace = Box(house, "Brace", new Vector3(s * w * 0.37f, h * 0.73f, front - 0.01f),
-                    new Vector3(0.14f, h * 0.55f, 0.12f), "Timber", 0.02f);
-                brace.transform.rotation = Quaternion.Euler(0f, 0f, s * 32f);
-            }
-
-            // Lit windows with shutters and planters.
-            for (int i = 0; i < 2; i++)
-            {
-                float x = (i == 0 ? -1f : 1f) * w * 0.26f;
-                Window(house, new Vector3(x, h * 0.72f, front - 0.05f), true);
-                bool doorHere = (variant + i) % 2 == 0;
-                if (doorHere)
-                {
-                    Box(house, "Door", new Vector3(x, 1.25f, front - 0.06f), new Vector3(1.2f, 2.1f, 0.12f), "Door", 0.04f);
-                    Box(house, "DoorFrame", new Vector3(x, 2.35f, front - 0.1f), new Vector3(1.45f, 0.16f, 0.14f), "TimberDark", 0.03f);
-                    Box(house, "Step", new Vector3(x, 0.08f, front - 0.45f), new Vector3(1.6f, 0.16f, 0.6f), "StepA", 0.04f);
-                    var knob = Sphere(house, "Knob", new Vector3(x + 0.42f, 1.2f, front - 0.14f), Vector3.one * 0.09f, "Brass");
-                    Object.DestroyImmediate(knob.GetComponent<Collider>());
-                }
-                else
-                {
-                    Window(house, new Vector3(x, 1.55f, front - 0.05f), false);
-                }
-            }
-
-            if (variant == 1)
-            {
-                var sign = Cylinder(house, "Sign", new Vector3(0f, 2.9f, front - 0.5f), new Vector3(1f, 0.05f, 1f), "Brass");
-                sign.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-                Box(house, "SignArm", new Vector3(0f, 3.55f, front - 0.4f), new Vector3(0.08f, 0.08f, 0.8f), "TimberDark", 0.02f);
-            }
-
-            Roof(house, w, h, d, roof);
-            Box(house, "Chimney", new Vector3(w * 0.3f, h + d * 0.45f, d * 0.2f), new Vector3(0.7f, 1.6f, 0.7f), "SeaWall", 0.06f);
-        }
-
-        private static void Window(Transform house, Vector3 at, bool upper)
-        {
-            Box(house, "Frame", at, new Vector3(1.25f, 1.35f, 0.12f), "TimberDark", 0.03f);
-            Box(house, "Glass", at + new Vector3(0f, 0f, -0.04f), new Vector3(1.0f, 1.1f, 0.06f), "WindowGlow", 0.01f);
-            Box(house, "Mullion", at + new Vector3(0f, 0f, -0.08f), new Vector3(0.08f, 1.1f, 0.04f), "TimberDark", 0.01f);
-            Box(house, "Transom", at + new Vector3(0f, 0f, -0.08f), new Vector3(1.0f, 0.08f, 0.04f), "TimberDark", 0.01f);
-            foreach (float s in new[] { -1f, 1f })
-                Box(house, "Shutter", at + new Vector3(s * 0.85f, 0f, -0.02f), new Vector3(0.42f, 1.3f, 0.08f), "Shutter", 0.03f);
-            if (!upper) return;
-            Box(house, "Planter", at + new Vector3(0f, -0.82f, -0.28f), new Vector3(1.4f, 0.32f, 0.42f), "Clay", 0.05f);
-            for (int i = 0; i < 4; i++)
-                Bush(house, at + new Vector3(-0.5f + i * 0.33f, -0.58f, -0.3f), 0.3f, "Leaf", "Flower");
-        }
-
-        private static void Roof(Transform house, float w, float h, float d, string roof)
-        {
-            float overhang = 0.45f;
-            float half = d / 2f + overhang;
-            float rise = d / 2f;
-            var gable = Box(house, "Gable", new Vector3(0f, h, 0f), new Vector3(w - 0.04f, d / Mathf.Sqrt(2f), d / Mathf.Sqrt(2f)), "Plaster", 0.02f);
-            gable.transform.localRotation = Quaternion.Euler(45f, 0f, 0f);
-
-            var ridge = new Vector3(0f, h + rise + 0.14f, 0f);
-            float length = half * Mathf.Sqrt(2f);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                var down = new Vector3(0f, -0.7071f, side * 0.7071f);
-                var normal = new Vector3(0f, 0.7071f, side * 0.7071f);
-                var rotation = Quaternion.LookRotation(down, normal);
-                Vector3 centre = ridge + down * (length / 2f);
-                var slab = Box(house, "Roof", centre, new Vector3(w + 0.7f, 0.24f, length), roof, 0.06f);
-                slab.transform.localRotation = rotation;
-                for (int row = 1; row < 5; row++)
-                {
-                    var course = Box(house, "Shingles", ridge + down * (row * length / 5f) + normal * 0.14f,
-                        new Vector3(w + 0.72f, 0.06f, 0.16f), roof + "Dark", 0.02f);
-                    course.transform.localRotation = rotation;
-                }
-            }
-            Box(house, "RidgeCap", ridge + new Vector3(0f, 0.12f, 0f), new Vector3(w + 0.8f, 0.2f, 0.3f), "TimberDark", 0.06f);
+            var house = Env(asset, parent, basePos);
+            Collider(house, "Body", new Vector3(0f, height / 2f, 0f), new Vector3(width - 0.2f, height, 5f), local: true);
         }
 
         // ---------------------------------------------------------------- props
@@ -408,44 +271,19 @@ namespace SecondSky.EditorTools
         {
             var stall = Group("MarketStall");
             stall.position = new Vector3(-0.2f, PlazaTop, 4.6f);
-            Box(stall, "Counter", new Vector3(0f, 0.55f, 0f), new Vector3(3.6f, 1.1f, 1.3f), "Crate", 0.06f, collider: true);
-            Box(stall, "Top", new Vector3(0f, 1.12f, 0f), new Vector3(3.8f, 0.1f, 1.45f), "TimberDark", 0.03f);
-            foreach (float x in new[] { -1.8f, 1.8f })
-                Box(stall, "Post", new Vector3(x, 1.4f, -0.6f), new Vector3(0.12f, 2.8f, 0.12f), "TimberDark", 0.03f);
-
-            var awning = Group("Awning", stall);
-            awning.localPosition = new Vector3(0f, 2.75f, -0.1f);
-            awning.localRotation = Quaternion.Euler(-24f, 0f, 0f);
-            const int stripes = 8;
-            for (int i = 0; i < stripes; i++)
-            {
-                float x = -2f + (i + 0.5f) * 4f / stripes;
-                Box(awning, "Stripe", new Vector3(x, 0f, 0f), new Vector3(4f / stripes + 0.005f, 0.06f, 1.9f), i % 2 == 0 ? "AwningRed" : "Canvas", 0.01f);
-                Box(awning, "Valance", new Vector3(x, -0.18f, -0.95f), new Vector3(4f / stripes, 0.36f, 0.04f), i % 2 == 0 ? "AwningRed" : "Canvas", 0.01f);
-            }
-
-            for (int i = 0; i < 5; i++)
-            {
-                var basket = Cylinder(stall, "Basket", new Vector3(-1.4f + i * 0.7f, 1.3f, -0.1f), new Vector3(0.55f, 0.13f, 0.55f), "Wicker");
-                string fruit = i % 3 == 1 ? "Apple" : "Fruit";
-                for (int k = 0; k < 6; k++)
-                {
-                    var p = new Vector3(-1.4f + i * 0.7f + Rand(-0.16f, 0.16f), 1.48f + Rand(0f, 0.08f), -0.1f + Rand(-0.16f, 0.16f));
-                    Object.DestroyImmediate(Sphere(stall, fruit, p, Vector3.one * 0.17f, fruit).GetComponent<Collider>());
-                }
-                _ = basket;
-            }
-            Sack(stall, new Vector3(2.3f, 0f, -0.1f));
-            Sack(stall, new Vector3(2.7f, 0f, 0.35f));
+            Env("market_stall", stall, stall.position);
+            Collider(stall, "Counter", new Vector3(0f, 0.55f, 0f), new Vector3(3.6f, 1.1f, 1.3f), local: true);
+            Env("sack", stall, stall.position + new Vector3(2.3f, 0f, -0.1f), 20f);
+            Env("sack", stall, stall.position + new Vector3(2.75f, 0f, 0.35f), -35f, 0.9f);
         }
 
         private static void Props()
         {
             var props = Group("Props");
-            Lamp(props, new Vector3(-7.8f, PlazaTop, 5.6f));
-            Lamp(props, new Vector3(1.9f, PlazaTop, 3.3f));
-            Lamp(props, new Vector3(8.2f, 0f, 3.8f));
-            Lamp(props, new Vector3(16.5f, 0f, 3.8f));
+            Lamp(props, new Vector3(-7.8f, PlazaTop, 5.6f), 180f);
+            Lamp(props, new Vector3(1.9f, PlazaTop, 3.3f), 200f);
+            Lamp(props, new Vector3(8.2f, 0f, 3.8f), 160f);
+            Lamp(props, new Vector3(16.5f, 0f, 3.8f), 200f);
 
             Barrel(props, new Vector3(-2.8f, PlazaTop, 4.4f));
             Barrel(props, new Vector3(9.4f, 0f, -2.6f));
@@ -454,32 +292,38 @@ namespace SecondSky.EditorTools
             CrateStack(props, new Vector3(-10.8f, PlazaTop, -2.4f));
             CrateStack(props, new Vector3(15.2f, 0f, -2.8f));
 
-            // Nell's radio on its crate.
+            // Nell's radio stands on its own crate.
             var radio = Group("Radio", props);
-            radio.position = new Vector3(13.2f, 0f, 2.2f);
-            radio.rotation = Quaternion.Euler(0f, -20f, 0f);
-            Box(radio, "Crate", new Vector3(0f, 0.4f, 0f), new Vector3(1.3f, 0.8f, 0.9f), "Crate", 0.05f, collider: true);
-            Box(radio, "Set", new Vector3(0f, 1.1f, 0f), new Vector3(1.05f, 0.62f, 0.6f), "TimberDark", 0.08f);
-            Box(radio, "Dial", new Vector3(0.18f, 1.12f, -0.31f), new Vector3(0.36f, 0.24f, 0.03f), "Glow", 0.02f);
-            Box(radio, "Grille", new Vector3(-0.24f, 1.12f, -0.31f), new Vector3(0.36f, 0.36f, 0.03f), "Brass", 0.02f);
-            Cylinder(radio, "Antenna", new Vector3(0.38f, 1.85f, 0.1f), new Vector3(0.03f, 0.5f, 0.03f), "Brass");
+            radio.SetPositionAndRotation(new Vector3(13.2f, 0f, 2.2f), Quaternion.Euler(0f, -20f, 0f));
+            Env("crate_large", radio, radio.position, -20f);
+            Env("radio", radio, radio.position + Vector3.up * 0.8f, -20f, 0.85f);
+            Collider(radio, "Crate", new Vector3(0f, 0.4f, 0f), new Vector3(0.9f, 0.8f, 0.9f), local: true);
 
+            Env("armillary", props, new Vector3(-14.6f, PlazaTop, 3.2f), 25f);
+            Collider(props, "Armillary", new Vector3(-14.6f, PlazaTop + 0.9f, 3.2f), new Vector3(0.7f, 1.8f, 0.7f));
+            Env("dormant_engine", props, new Vector3(17.1f, 0f, 1.6f), -70f);
+            Collider(props, "Engine", new Vector3(17.1f, 0.8f, 1.6f), new Vector3(1.2f, 1.6f, 1.2f));
+            Env("tree_small", props, new Vector3(-10.6f, PlazaTop, 6.3f), 40f);
+            Collider(props, "Tree", new Vector3(-10.6f, PlazaTop + 0.4f, 6.3f), new Vector3(0.9f, 0.8f, 0.9f));
+
+            string[] shrubs = { "shrub_round", "shrub_flowering", "shrub_hydrangea" };
             for (int i = 0; i < 5; i++)
-                Bush(props, new Vector3(Rand(-14f, 1f), PlazaTop, Rand(6.2f, 6.8f)), 0.55f, "Leaf", "Flower");
-            Bush(props, new Vector3(17.4f, 0f, 6.4f), 0.7f, "Leaf", "Fruit");
+                Env(shrubs[i % 3], props, new Vector3(-14f + i * 3.4f + Rand(-0.4f, 0.4f), PlazaTop, Rand(6.3f, 6.8f)), Rand(0f, 360f), Rand(0.85f, 1.1f));
+            Env("shrub_flowering", props, new Vector3(17.4f, 0f, 6.4f), 120f);
+            Env("shrub_hydrangea", props, new Vector3(8.4f, 0f, 6.5f), 10f, 0.9f);
+            for (int i = 0; i < 6; i++)
+                Env("grass_tuft", props, new Vector3(Rand(8f, 17.5f), 0.02f, Rand(5.6f, 6.9f)), Rand(0f, 360f), Rand(0.8f, 1.2f));
         }
 
-        private static void Lamp(Transform parent, Vector3 at)
+        private static void Lamp(Transform parent, Vector3 at, float yaw)
         {
             var lamp = Group("Lamp", parent);
-            lamp.position = at;
-            Cylinder(lamp, "Base", new Vector3(0f, 0.12f, 0f), new Vector3(0.4f, 0.12f, 0.4f), "Iron");
-            Cylinder(lamp, "Pole", new Vector3(0f, 1.3f, 0f), new Vector3(0.12f, 1.3f, 0.12f), "Iron");
-            Box(lamp, "Head", new Vector3(0f, 2.85f, 0f), new Vector3(0.42f, 0.5f, 0.42f), "Glow", 0.05f);
-            Box(lamp, "Cap", new Vector3(0f, 3.18f, 0f), new Vector3(0.55f, 0.14f, 0.55f), "Iron", 0.05f);
+            lamp.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+            Env("lamp_post", lamp, at, yaw);
             var light = new GameObject("Light").AddComponent<Light>();
             light.transform.SetParent(lamp, false);
-            light.transform.localPosition = new Vector3(0f, 2.8f, 0f);
+            // The lantern hangs from the scrolled arm, 0.45 m out along local +x.
+            light.transform.localPosition = new Vector3(0.45f, 1.85f, 0f);
             light.type = LightType.Point;
             light.color = new Color(1f, 0.72f, 0.4f);
             light.range = 6.5f;
@@ -489,92 +333,208 @@ namespace SecondSky.EditorTools
 
         private static void Barrel(Transform parent, Vector3 at)
         {
-            var barrel = Group("Barrel", parent);
-            barrel.position = at;
-            Cylinder(barrel, "Body", new Vector3(0f, 0.5f, 0f), new Vector3(0.8f, 0.5f, 0.8f), "Barrel", collider: true);
-            foreach (float y in new[] { 0.2f, 0.8f })
-                Cylinder(barrel, "Hoop", new Vector3(0f, y, 0f), new Vector3(0.84f, 0.04f, 0.84f), "Iron");
+            var barrel = Env("barrel", parent, at, Rand(0f, 360f));
+            var body = barrel.gameObject.AddComponent<CapsuleCollider>();
+            body.center = new Vector3(0f, 0.5f, 0f);
+            body.radius = 0.4f;
+            body.height = 1f;
         }
 
         private static void CrateStack(Transform parent, Vector3 at)
         {
             var stack = Group("Crates", parent);
             stack.position = at;
-            Box(stack, "Crate", new Vector3(0f, 0.4f, 0f), new Vector3(0.8f, 0.8f, 0.8f), "Crate", 0.05f, collider: true);
-            Box(stack, "Crate", new Vector3(0.85f, 0.35f, 0.1f), new Vector3(0.7f, 0.7f, 0.7f), "Crate", 0.05f, collider: true);
-            Box(stack, "Crate", new Vector3(0.3f, 1.12f, 0.05f), new Vector3(0.65f, 0.65f, 0.65f), "Crate", 0.05f)
-                .transform.rotation = Quaternion.Euler(0f, 18f, 0f);
+            Env("crate_large", stack, at, 4f);
+            Env("crate_small", stack, at + new Vector3(0.85f, 0f, 0.1f), -9f);
+            Env("crate_small", stack, at + new Vector3(0.3f, 0.8f, 0.05f), 18f, 0.95f);
+            Collider(stack, "Crate", new Vector3(0f, 0.4f, 0f), new Vector3(0.8f, 0.8f, 0.8f), local: true);
+            Collider(stack, "Crate", new Vector3(0.85f, 0.3f, 0.1f), new Vector3(0.65f, 0.6f, 0.65f), local: true);
         }
 
-        private static void Sack(Transform parent, Vector3 local)
-        {
-            var sack = Sphere(parent, "Sack", Vector3.zero, new Vector3(0.6f, 0.75f, 0.55f), "Burlap");
-            sack.transform.localPosition = local + new Vector3(0f, 0.36f, 0f);
-        }
-
-        private static void Bush(Transform parent, Vector3 at, float scale, string leaf, string accent)
-        {
-            var bush = Group("Bush", parent);
-            bush.position = at;
-            for (int i = 0; i < 5; i++)
-            {
-                var p = new Vector3(Rand(-0.5f, 0.5f), Rand(0.2f, 0.6f), Rand(-0.3f, 0.3f)) * scale;
-                var s = Vector3.one * Rand(0.55f, 0.85f) * scale;
-                Object.DestroyImmediate(Sphere(bush, "Leaf", p, s, i % 2 == 0 ? leaf : leaf + "Dark").GetComponent<Collider>());
-            }
-            for (int i = 0; i < 3; i++)
-            {
-                var p = new Vector3(Rand(-0.45f, 0.45f), Rand(0.5f, 0.85f), Rand(-0.45f, -0.2f)) * scale;
-                Object.DestroyImmediate(Sphere(bush, accent, p, Vector3.one * 0.22f * scale, accent).GetComponent<Collider>());
-            }
-            bush.gameObject.AddComponent<Sway>().degrees = 2.5f;
-        }
-
-        private static void Paving(Transform parent, Vector2 min, Vector2 max, float top, float tile)
-        {
-            var paving = Group("Paving", parent);
-            for (float x = min.x; x < max.x - 0.01f; x += tile)
-            for (float z = min.y; z < max.y - 0.01f; z += tile)
-            {
-                float offset = Mathf.Abs(Mathf.Round((z - min.y) / tile)) % 2 == 1 ? tile * 0.5f : 0f;
-                float cx = Mathf.Min(x + offset + tile / 2f, max.x - tile / 2f);
-                string mat = _rng.Next(4) switch { 0 => "PaveB", 1 => "PaveC", _ => "PaveA" };
-                Box(paving, "Tile", new Vector3(cx, top + 0.03f, z + tile / 2f), new Vector3(tile - 0.07f, 0.08f, tile - 0.07f), mat, 0.03f);
-            }
-        }
-
-        private static void WallCourses(Transform parent, float x0, float x1, float z, float yBottom, float yTop)
-        {
-            var courses = Group("Courses", parent);
-            for (float y = yBottom + 0.5f; y < yTop - 0.2f; y += 0.55f)
-            {
-                float shift = Mathf.Round(y * 10f) % 2 == 0 ? 0f : 0.55f;
-                for (float x = x0 + shift; x < x1 - 0.3f; x += 1.1f)
-                    Box(courses, "Block", new Vector3(x + 0.55f, y, z), new Vector3(1.04f, 0.5f, 0.06f), _rng.Next(3) == 0 ? "SeaWallLight" : "SeaWallDark", 0.03f);
-            }
-        }
-
+        /// <summary>Fence segments from the kit between a and b (posts run along local +z), plus one blocker.</summary>
         private static void Fence(Transform parent, Vector3 a, Vector3 b)
         {
             var fence = Group("Fence", parent);
-            float length = Vector3.Distance(a, b);
-            var rotation = Quaternion.LookRotation(b - a);
-            int posts = Mathf.Max(2, Mathf.RoundToInt(length / 1.6f) + 1);
-            for (int i = 0; i < posts; i++)
+            var dir = b - a;
+            float length = dir.magnitude;
+            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            int segments = Mathf.Max(1, Mathf.CeilToInt(length / 4.2f));
+            float segment = length / segments;
+            bool shortSpan = segment < 3.5f;
+            for (int i = 0; i < segments; i++)
             {
-                var p = Vector3.Lerp(a, b, i / (posts - 1f));
-                Box(fence, "Post", p + Vector3.up * 0.5f, new Vector3(0.18f, 1f, 0.18f), "TimberDark", 0.03f);
-                Box(fence, "PostCap", p + Vector3.up * 1.04f, new Vector3(0.24f, 0.1f, 0.24f), "Brass", 0.03f);
-            }
-            foreach (float y in new[] { 0.45f, 0.88f })
-            {
-                var rail = Box(fence, "Rail", (a + b) / 2f + Vector3.up * y, new Vector3(0.1f, 0.1f, length), "Timber", 0.03f);
-                rail.transform.rotation = rotation;
+                var piece = Env(shortSpan ? "fence_3m" : "fence_4m", fence, a + dir * (i / (float)segments), yaw);
+                piece.localScale = new Vector3(1f, 1f, segment / (shortSpan ? 3f : 4f));
             }
             var blocker = new GameObject("FenceCollider").AddComponent<BoxCollider>();
             blocker.transform.SetParent(fence);
-            blocker.transform.SetPositionAndRotation((a + b) / 2f + Vector3.up * 0.8f, rotation);
+            blocker.transform.SetPositionAndRotation((a + b) / 2f + Vector3.up * 0.8f, Quaternion.LookRotation(dir));
             blocker.size = new Vector3(0.3f, 1.6f, length);
+        }
+
+        // ---------------------------------------------------------------- kit placement
+
+        private const string EnvModels = "Assets/Art/Environment/Models";
+
+        /// <summary>Instantiates a generated kit model at a world pose and swaps its import materials for the shared kit materials.</summary>
+        private static Transform Env(string asset, Transform parent, Vector3 at, float yaw = 0f, float scale = 1f)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnvModels}/{asset}.glb");
+            if (prefab == null) throw new System.Exception($"Missing environment model {asset}.glb");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = asset;
+            go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+            go.transform.localScale = Vector3.one * scale;
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = EnvMat(mats[i] != null ? mats[i].name : "Stone");
+                r.sharedMaterials = mats;
+                r.shadowCastingMode = ShadowCastingMode.On;
+            }
+            return go.transform;
+        }
+
+        private static void Collider(Transform parent, string name, Vector3 center, Vector3 size, bool local = false)
+        {
+            var box = new GameObject(name + "Collider").AddComponent<BoxCollider>();
+            box.transform.SetParent(parent, false);
+            if (local) box.transform.localPosition = center;
+            else box.transform.position = center;
+            box.size = size;
+        }
+
+        // Smoothness, metallic, grain strength, grain scale, emission, wind amplitude.
+        private static readonly Dictionary<string, (float smooth, float metal, float grain, float scale, float glow, float wind)> Kit = new()
+        {
+            ["Stone"] = (0.18f, 0f, 0.18f, 7f, 0f, 0f),
+            ["Cobble"] = (0.24f, 0f, 0.2f, 11f, 0f, 0f),
+            ["Plaster"] = (0.12f, 0f, 0.1f, 14f, 0f, 0f),
+            ["Timber"] = (0.25f, 0f, 0.16f, 18f, 0f, 0f),
+            ["DarkWood"] = (0.28f, 0f, 0.14f, 18f, 0f, 0f),
+            ["Roof"] = (0.38f, 0f, 0.1f, 10f, 0f, 0f),
+            ["Brass"] = (0.62f, 0.8f, 0.06f, 20f, 0f, 0f),
+            ["Iron"] = (0.42f, 0.6f, 0.08f, 20f, 0f, 0f),
+            ["Glass"] = (0.92f, 0f, 0f, 1f, 0.15f, 0f),
+            ["WindowGlow"] = (0.6f, 0f, 0f, 1f, 1.8f, 0f),
+            ["Fabric"] = (0.1f, 0f, 0.08f, 30f, 0f, 0.05f),
+            ["Leather"] = (0.3f, 0f, 0.1f, 25f, 0f, 0f),
+            ["Foliage"] = (0.28f, 0f, 0.12f, 16f, 0f, 0.06f),
+            ["Petal"] = (0.32f, 0f, 0.05f, 20f, 0f, 0.06f),
+            ["Crystal"] = (0.85f, 0f, 0f, 1f, 2.2f, 0f),
+            ["Soil"] = (0.06f, 0f, 0.25f, 9f, 0f, 0f),
+            ["Wicker"] = (0.2f, 0f, 0.22f, 25f, 0f, 0f),
+            ["Produce"] = (0.5f, 0f, 0.05f, 20f, 0f, 0.02f),
+            ["Lamp"] = (0.5f, 0f, 0f, 1f, 3f, 0f),
+            ["Rope"] = (0.12f, 0f, 0.22f, 30f, 0f, 0.03f),
+        };
+
+        private static Material EnvMat(string importedName)
+        {
+            // Longest library name the imported material starts with ("WindowGlow" beats a bare match).
+            string name = null;
+            foreach (var key in Kit.Keys)
+                if (importedName.StartsWith(key) && (name == null || key.Length > name.Length)) name = key;
+            if (name == null)
+            {
+                Debug.LogWarning($"[Harbor] Unknown kit material '{importedName}', using Stone");
+                name = "Stone";
+            }
+            string id = "Env" + name;
+            if (Materials.TryGetValue(id, out var cached)) return cached;
+
+            var shader = Shader.Find("SecondSky/Environment");
+            if (shader == null) throw new System.Exception("Missing shader SecondSky/Environment");
+            var (smooth, metal, grain, scale, glow, wind) = Kit[name];
+            var mat = new Material(shader) { name = id, enableInstancing = true };
+            mat.SetFloat("_Smoothness", smooth);
+            mat.SetFloat("_Metallic", metal);
+            mat.SetFloat("_Grain", grain);
+            mat.SetFloat("_GrainScale", scale);
+            mat.SetFloat("_Emission", glow);
+            mat.SetFloat("_Wind", wind);
+            if (glow > 0f) mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            SaveMaterial(mat);
+            Materials[id] = mat;
+            return mat;
+        }
+
+        private static Material WaterMaterial()
+        {
+            var shader = Shader.Find("SecondSky/Water");
+            if (shader == null) throw new System.Exception("Missing shader SecondSky/Water");
+            var mat = new Material(shader) { name = "Water" };
+            SaveMaterial(mat);
+            return mat;
+        }
+
+        // ---------------------------------------------------------------- lighting extras
+
+        private static void AmbientOcclusion(UniversalRendererData renderer)
+        {
+            if (renderer == null) { Debug.LogWarning("[Harbor] No renderer data for SSAO"); return; }
+            var type = System.Type.GetType("UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion, Unity.RenderPipelines.Universal.Runtime");
+            if (type == null) { Debug.LogWarning("[Harbor] SSAO renderer feature not found"); return; }
+            var feature = renderer.rendererFeatures.Find(f => f != null && f.GetType() == type);
+            if (feature == null)
+            {
+                feature = (ScriptableRendererFeature)ScriptableObject.CreateInstance(type);
+                feature.name = "SSAO";
+                AssetDatabase.AddObjectToAsset(feature, renderer);
+                renderer.rendererFeatures.Add(feature);
+                AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out _, out long id);
+                var data = new SerializedObject(renderer);
+                var map = data.FindProperty("m_RendererFeatureMap");
+                map.arraySize++;
+                map.GetArrayElementAtIndex(map.arraySize - 1).longValue = id;
+                data.ApplyModifiedPropertiesWithoutUndo();
+            }
+            var settings = new SerializedObject(feature);
+            SetProperty(settings, "m_Settings.Intensity", 1.1f);
+            SetProperty(settings, "m_Settings.DirectLightingStrength", 0.3f);
+            SetProperty(settings, "m_Settings.Radius", 0.45f);
+            SetProperty(settings, "m_Settings.Downsample", false);
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            feature.SetActive(true);
+            EditorUtility.SetDirty(feature);
+            EditorUtility.SetDirty(renderer);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>One box-projected probe over the harbor so brass, glass and water pick up the sunset.</summary>
+        private static void Reflections()
+        {
+            var probe = new GameObject("Reflection Probe").AddComponent<ReflectionProbe>();
+            probe.transform.position = new Vector3(1f, 2.5f, 1.5f);
+            probe.size = new Vector3(40f, 14f, 24f);
+            probe.boxProjection = true;
+            probe.mode = ReflectionProbeMode.Custom;
+            probe.resolution = 256;
+            probe.hdr = true;
+            string path = GeneratedDir + "/HarborReflection.exr";
+            try
+            {
+                if (Lightmapping.BakeReflectionProbe(probe, path))
+                    probe.customBakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path);
+                else Debug.LogWarning("[Harbor] Reflection probe bake failed");
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[Harbor] Reflection probe bake failed: " + e.Message);
+            }
+        }
+
+        private static void SetProperty(SerializedObject target, string path, object value)
+        {
+            var p = target.FindProperty(path);
+            if (p == null) { Debug.LogWarning($"[Harbor] No property {path} on {target.targetObject.name}"); return; }
+            switch (value)
+            {
+                case bool b: p.boolValue = b; break;
+                case float f: p.floatValue = f; break;
+                case int i when p.propertyType == SerializedPropertyType.Enum: p.enumValueIndex = i; break;
+                case int i: p.intValue = i; break;
+            }
         }
 
         // ---------------------------------------------------------------- camera and cast
