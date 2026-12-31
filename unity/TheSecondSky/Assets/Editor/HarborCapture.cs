@@ -78,6 +78,52 @@ namespace SecondSky.EditorTools
             Debug.Log($"[Harbor] Captures written to {dir}");
         }
 
+        /// <summary>
+        /// Fixed marketplace review set for art-direction comparisons: identical camera
+        /// positions and poses every run, so A/B/C variants differ only in the art.
+        /// Run with -executeMethod SecondSky.EditorTools.HarborCapture.RunCompare -captureDir /path [-width 2560].
+        /// </summary>
+        public static void RunCompare()
+        {
+            string dir = Arg("-captureDir") ?? "/tmp/harbor-compare";
+            Directory.CreateDirectory(dir);
+            if (!File.Exists(HarborBuilder.ScenePath) || Arg("-rebuild") != null) HarborBuilder.Build();
+            EditorSceneManager.OpenScene(HarborBuilder.ScenePath);
+
+            var boot = UnityEngine.Object.FindFirstObjectByType<HarborBootstrap>();
+            boot.Setup();
+            boot.view.SetObjective(boot.director.Story.Objective);
+            var mira = boot.mira.transform;
+            var tovan = Array.Find(UnityEngine.Object.FindObjectsByType<Npc>(FindObjectsSortMode.None),
+                n => n.displayName == "Tovan").transform;
+            float plaza = HarborBuilder.PlazaTop;
+            var miraAt = new Vector3(-5.1f, plaza, 1.5f);
+
+            void Pose()
+            {
+                Place(mira, miraAt, 270f);
+                tovan.rotation = Quaternion.LookRotation(Flat(mira.position - tovan.position));
+            }
+
+            Shot(boot, dir, "m1_gameplay", GameSize, Pose);
+            Shot(boot, dir, "m2_zoom10", GameSize / 1.10f, Pose);
+            Shot(boot, dir, "m3_zoom15", GameSize / 1.15f, Pose);
+            Shot(boot, dir, "m4_closeup", CloseSize, Pose);
+            Shot(boot, dir, "m5_market_close", CloseSize * 1.35f, () =>
+            {
+                Pose();
+                boot.follow.LookAtPoint(new Vector3(-1.2f, plaza + 0.8f, 2.6f));
+            }, snap: false);
+            Shot(boot, dir, "m6_ultrawide", GameSize, Pose, width: 2560, height: 1080);
+            Debug.Log($"[Harbor] Comparison captures written to {dir}");
+        }
+
+        private static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude > 1e-4f ? v : Vector3.forward;
+        }
+
         /// <summary>Top of the stair tread under x (eight treads from x = 3 to 7.5).</summary>
         private static float StairY(float x)
         {
@@ -90,10 +136,10 @@ namespace SecondSky.EditorTools
         private static void Place(Transform who, Vector3 at, float yaw) =>
             who.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
 
-        private static void Shot(HarborBootstrap boot, string dir, string name, float size, Action setup, bool snap = true)
+        private static void Shot(HarborBootstrap boot, string dir, string name, float size, Action setup, bool snap = true,
+            int width = 1920, int height = 1080)
         {
             var cam = boot.sceneCamera;
-            const int width = 1920, height = 1080;
             cam.orthographicSize = size;
             cam.aspect = width / (float)height;
             setup();

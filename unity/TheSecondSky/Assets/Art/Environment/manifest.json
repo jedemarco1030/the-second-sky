@@ -46,11 +46,11 @@
   },
   "cobble_east": {
     "id": "cobble_east",
-    "triangles": 19116,
+    "triangles": 18432,
     "nodes": 20,
     "size": [
       14.0,
-      0.094,
+      0.063,
       17.6
     ],
     "materials": [
@@ -60,11 +60,11 @@
   },
   "cobble_plaza": {
     "id": "cobble_plaza",
-    "triangles": 15762,
+    "triangles": 15154,
     "nodes": 15,
     "size": [
       19.0,
-      0.094,
+      0.062,
       10.6
     ],
     "materials": [
@@ -74,11 +74,11 @@
   },
   "cobble_quay": {
     "id": "cobble_quay",
-    "triangles": 8834,
+    "triangles": 8340,
     "nodes": 9,
     "size": [
       10.5,
-      0.093,
+      0.062,
       10.6
     ],
     "materials": [
@@ -88,11 +88,11 @@
   },
   "cobble_west": {
     "id": "cobble_west",
-    "triangles": 18584,
+    "triangles": 18546,
     "nodes": 20,
     "size": [
       14.0,
-      0.094,
+      0.063,
       17.6
     ],
     "materials": [

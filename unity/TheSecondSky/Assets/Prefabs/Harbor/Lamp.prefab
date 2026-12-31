@@ -43,7 +43,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3483866371819833015}
   - component: {fileID: 2735022758799282211}
-  - component: {fileID: 7151578280319929099}
+  - component: {fileID: 6587644563617841865}
   m_Layer: 0
   m_Name: Light
   m_TagString: Untagged
@@ -131,7 +131,7 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
---- !u!114 &7151578280319929099
+--- !u!114 &6587644563617841865
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -11,6 +11,17 @@ STONE = [hexc(c) for c in ("b9b0a2", "a9a49d", "c3b59f", "a0a5aa", "b7a596", "ac
 PAVING_BASE = hexc("b8aa98")
 MOSS, MOSS_LIGHT = hexc("5f7f34"), hexc("8ea24b")
 SOIL, MORTAR = hexc("4b3c31"), hexc("6e655c")
+# Visual standard v2: paving is calm, light and zoned. Grout sits ~65% lighter than the old
+# soil joints so courses read as soft seams, never as a dark grid.
+GROUT = hexc("bdb09f")
+PAVING = {
+    # Sandstone is pre-desaturated: the warm dusk key light adds the orange back on screen.
+    "market": [hexc(c) for c in ("d9cbb4", "d2c3ab", "ddd0ba", "d5c7b0")],      # warm sandstone
+    "residential": [hexc(c) for c in ("ddd3c2", "d4cab9", "e1d8c8", "cfc7b8")],  # pale limestone
+    "harbor": [hexc(c) for c in ("c3c1b8", "b9b9b2", "c8c4b9", "b4b6b1")],       # sea-washed limestone
+}
+TERRACOTTA = [hexc(c) for c in ("cfae9c", "c9a796", "d3b4a3")]
+BORDER = {"market": hexc("c3a593"), "residential": hexc("c2b49e"), "harbor": hexc("a7a59d")}
 STAIN = hexc("3f4a3c")
 CRYSTAL = hexc("5fe3d8")
 BRASS, IRON = hexc("c99a3e"), hexc("34333a")
@@ -31,14 +42,16 @@ def _seg_dist(p, a, b):
     return (ap - ab * t).length
 
 
-def cobble_field(aid, x0, x1, z0, z1, top, paths=(), mossy_edges=(), chunk=4.0):
-    """Irregular coursed cobbles: varied sizes, chipped outlines, height jitter, worn paths, moss and dirt joints.
+def cobble_field(aid, x0, x1, z0, z1, top, paths=(), mossy_edges=(), chunk=4.0, zone="residential", border=()):
+    """Softly bevelled coursed paving with worn paths, restrained moss and light grout.
 
-    paths: [((xa, za), (xb, zb), width)] polished walking lines. mossy_edges: 'x0','x1','z0','z1'.
+    paths: [((xa, za), (xb, zb), width)] polished walking lines. mossy_edges / border: 'x0','x1','z0','z1'.
+    zone: palette name, or fn(x, z) -> palette name, so one field can shift from homes to market.
+    border: edges finished with a band of long kerb slabs in the zone's border tone.
     """
     a = Asset(aid)
     r = a.rng
-    gap = 0.03
+    zone_at = zone if callable(zone) else (lambda _x, _z: zone)
     path_segs = [(Vector((pa[0], pa[1])), Vector((pb[0], pb[1])), w) for pa, pb, w in paths]
 
     def wear(x, z):
@@ -54,53 +67,87 @@ def cobble_field(aid, x0, x1, z0, z1, top, paths=(), mossy_edges=(), chunk=4.0):
             d = min(d, {"x0": x - x0, "x1": x1 - x, "z0": z - z0, "z1": z1 - z}[e])
         return d
 
-    # Visual standard: large, softly rounded slabs read calmly at the fixed camera distance.
-    # Courses of 0.5-0.68 m, stones 0.62-1.05 m, tone spread kept within ~8% so the ground
-    # never competes with characters for attention.
-    gap = 0.04
-    z = z0
-    while z < z1 - 0.05:
-        h = r.uniform(0.5, 0.68)
-        if z1 - (z + h) < 0.35:
-            h = z1 - z
-        x = x0
-        while x < x1 - 0.05:
-            w = r.uniform(0.62, 1.05)
-            if x1 - (x + w) < 0.4:
-                w = x1 - x
-            cx, cz = x + w / 2, z + h / 2
-            worn = wear(cx, cz)
-            pts = []
-            corners = [(x + gap, z + gap, 1, 1), (x + w - gap, z + gap, -1, 1),
-                       (x + w - gap, z + h - gap, -1, -1), (x + gap, z + h - gap, 1, -1)]
-            for i, (px, pz, sx, sz) in enumerate(corners):
-                c = r.uniform(0.06, 0.11)
-                j = lambda: r.uniform(-0.008, 0.008)  # noqa: E731
-                # Rounded corners: two points per corner, ordered around the outline.
-                first = (px, pz + sz * c) if i % 2 == 0 else (px + sx * c, pz)
-                second = (px + sx * c, pz) if i % 2 == 0 else (px, pz + sz * c)
-                pts += [(first[0] + j(), first[1] + j()), (second[0] + j(), second[1] + j())]
-            height = top + r.uniform(0.008, 0.022) * (1 - 0.6 * worn)
-            slope = (r.uniform(-0.025, 0.025), r.uniform(-0.025, 0.025))
-            tone = mix(r.choice(STONE), PAVING_BASE, 0.55)
-            tone = shade(tone, r.uniform(0.96, 1.03))
-            moss_amt = max(0.0, 1 - edge_dist(cx, cz) / 0.9) * (0.5 + 0.5 * n3((cx, 0, cz), 1.7, 3))
-            stone_h = height
+    # Visual standard v2: large, flat, softly bevelled slabs. Height jitter <= 9 mm, tilt <= 0.8%,
+    # tone spread ~5%, so the ground reads as one calm surface and characters stay the focus.
+    gap = 0.035
 
-            def col(p, n, tone=tone, worn=worn, moss_amt=moss_amt, stone_h=stone_h):
-                c = shade(tone, 0.97 + 0.05 * n3(p, 3.0, 11))
-                c = mix(c, shade(c, 1.06), worn * 0.8)
-                if p.y < stone_h - 0.03:
-                    c = mix(c, SOIL, 0.55)
-                elif moss_amt > 0.35 and n.y > 0.5:
-                    c = mix(c, MOSS if n3(p, 9, 5) > 0 else MOSS_LIGHT, min(0.85, moss_amt))
-                return c
+    def lay(x, z, w, h, tone):
+        cx, cz = x + w / 2, z + h / 2
+        worn = wear(cx, cz)
+        pts = []
+        corners = [(x + gap, z + gap, 1, 1), (x + w - gap, z + gap, -1, 1),
+                   (x + w - gap, z + h - gap, -1, -1), (x + gap, z + h - gap, 1, -1)]
+        for i, (px, pz, sx, sz) in enumerate(corners):
+            c = r.uniform(0.07, 0.11)
+            j = lambda: r.uniform(-0.005, 0.005)  # noqa: E731
+            # Rounded corners: two points per corner, ordered around the outline.
+            first = (px, pz + sz * c) if i % 2 == 0 else (px + sx * c, pz)
+            second = (px + sx * c, pz) if i % 2 == 0 else (px, pz + sz * c)
+            pts += [(first[0] + j(), first[1] + j()), (second[0] + j(), second[1] + j())]
+        height = top + r.uniform(0.004, 0.009) * (1 - 0.6 * worn)
+        slope = (r.uniform(-0.008, 0.008), r.uniform(-0.008, 0.008))
+        moss_amt = max(0.0, 1 - edge_dist(cx, cz) / 0.7) * (0.5 + 0.5 * n3((cx, 0, cz), 1.7, 3))
 
-            name = f"{aid}_{int((cx - x0) // chunk)}_{int((cz - z0) // chunk)}"
-            a.add(prism(pts, top - 0.06, height, top_inset=0.04, top_drop=0.024, slope=slope),
-                  "Cobble", col, chunk=name)
+        def col(p, n, tone=tone, worn=worn, moss_amt=moss_amt, stone_h=height):
+            c = shade(tone, 0.985 + 0.03 * n3(p, 2.0, 11))
+            c = mix(c, shade(c, 1.05), worn * 0.7)
+            if p.y < stone_h - 0.025:
+                c = mix(c, GROUT, 0.35)
+            elif moss_amt > 0.45 and n.y > 0.5:
+                c = mix(c, MOSS_LIGHT if n3(p, 9, 5) > 0 else MOSS, min(0.55, moss_amt))
+            return c
+
+        name = f"{aid}_{int((cx - x0) // chunk)}_{int((cz - z0) // chunk)}"
+        a.add(prism(pts, top - 0.05, height, top_inset=0.05, top_drop=0.014, slope=slope),
+              "Cobble", col, chunk=name)
+
+    bw = 0.42
+    fx0, fx1 = x0 + (bw if "x0" in border else 0), x1 - (bw if "x1" in border else 0)
+    fz0, fz1 = z0 + (bw if "z0" in border else 0), z1 - (bw if "z1" in border else 0)
+
+    course = 0
+    z = fz0
+    while z < fz1 - 0.05:
+        h = r.uniform(0.52, 0.66)
+        if fz1 - (z + h) < 0.35:
+            h = fz1 - z
+        # Market squares carry a terracotta band every fourth course: a deliberate, legible pattern.
+        band = course % 4 == 3
+        x = fx0
+        while x < fx1 - 0.05:
+            w = r.uniform(0.68, 1.05)
+            if fx1 - (x + w) < 0.4:
+                w = fx1 - x
+            kind = zone_at(x + w / 2, z + h / 2)
+            base = r.choice(TERRACOTTA) if band and kind == "market" else r.choice(PAVING[kind])
+            lay(x, z, w, h, shade(base, r.uniform(0.98, 1.02)))
             x += w
         z += h
+        course += 1
+
+    def kerb(along_x, fixed, start, end):
+        p = start
+        while p < end - 0.05:
+            length = r.uniform(0.8, 1.15)
+            if end - (p + length) < 0.4:
+                length = end - p
+            mid = p + length / 2
+            kind = zone_at(mid, fixed + bw / 2) if along_x else zone_at(fixed + bw / 2, mid)
+            tone = shade(BORDER[kind], r.uniform(0.98, 1.02))
+            if along_x:
+                lay(p, fixed, length, bw, tone)
+            else:
+                lay(fixed, p, bw, length, tone)
+            p += length
+
+    if "z0" in border:
+        kerb(True, z0, x0, x1)
+    if "z1" in border:
+        kerb(True, z1 - bw, x0, x1)
+    if "x0" in border:
+        kerb(False, x0, fz0, fz1)
+    if "x1" in border:
+        kerb(False, x1 - bw, fz0, fz1)
 
     cx = x0
     while cx < x1 - 0.01:
@@ -108,7 +155,7 @@ def cobble_field(aid, x0, x1, z0, z1, top, paths=(), mossy_edges=(), chunk=4.0):
         while cz < z1 - 0.01:
             name = f"{aid}_{int((cx - x0 + 0.01) // chunk)}_{int((cz - z0 + 0.01) // chunk)}"
             a.add(_quad(cx, min(cx + chunk, x1), cz, min(cz + chunk, z1), top - 0.03), "Soil",
-                  lambda p, n: shade(SOIL, 0.85 + 0.2 * n3(p, 1.3, 2)), chunk=name)
+                  lambda p, n: shade(GROUT, 0.94 + 0.06 * n3(p, 1.3, 2)), chunk=name)
             cz += chunk
         cx += chunk
     return a

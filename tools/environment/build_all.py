@@ -26,10 +26,12 @@ RECIPES = {
     "cobble_plaza": lambda: terrain.cobble_field(
         "cobble_plaza", -16.0, 3.0, -3.6, 7.0, PLAZA_TOP,
         paths=[((-13.3, 6.8), (-6.0, 1.0), 1.1), ((-6.0, 1.0), (2.8, 1.0), 1.3), ((-2.5, 6.8), (-4.0, 1.0), 0.9)],
-        mossy_edges=("x0", "z0", "z1")),
+        mossy_edges=("x0", "z1"), border=("z0", "x1"),
+        zone=lambda x, z: "residential" if x < -9.0 else "market"),
     "cobble_quay": lambda: terrain.cobble_field(
         "cobble_quay", 7.5, 18.0, -3.6, 7.0, 0.0,
-        paths=[((7.6, 1.0), (12.25, -3.4), 1.2), ((7.6, 1.0), (13.5, 6.8), 1.0)], mossy_edges=("x1", "z0")),
+        paths=[((7.6, 1.0), (12.25, -3.4), 1.2), ((7.6, 1.0), (13.5, 6.8), 1.0)], mossy_edges=("x1",),
+        zone="harbor", border=("z0",)),
     "seawall_plaza": lambda: terrain.sea_wall("seawall_plaza", -16.0, 3.0, -1.0, PLAZA_TOP, -4.04, WATER),
     "seawall_quay": lambda: terrain.sea_wall("seawall_quay", 7.5, 18.0, -1.0, 0.0, -4.04, WATER),
     "harbor_stairs": lambda: terrain.staircase("harbor_stairs", 8, 3.0, 7.5, PLAZA_TOP, -1.5, 3.5),
@@ -63,9 +65,9 @@ RECIPES = {
     "ivy_patch": lambda: plants.ivy("ivy_patch"),
     "tree_small": lambda: plants.tree("tree_small"),
     # Visual standard v1: scenery past the playable edges, so no camera position exposes the void.
-    "cobble_west": lambda: terrain.cobble_field("cobble_west", -30.0, -16.0, -3.6, 14.0, PLAZA_TOP, mossy_edges=("z0",)),
+    "cobble_west": lambda: terrain.cobble_field("cobble_west", -30.0, -16.0, -3.6, 14.0, PLAZA_TOP, mossy_edges=("z0",), zone="residential"),
     "seawall_west": lambda: terrain.sea_wall("seawall_west", -30.0, -16.0, -1.0, PLAZA_TOP, -4.04, WATER),
-    "cobble_east": lambda: terrain.cobble_field("cobble_east", 18.0, 32.0, -3.6, 14.0, 0.0, mossy_edges=("z0",)),
+    "cobble_east": lambda: terrain.cobble_field("cobble_east", 18.0, 32.0, -3.6, 14.0, 0.0, mossy_edges=("z0",), zone="harbor"),
     "seawall_east": lambda: terrain.sea_wall("seawall_east", 18.0, 32.0, -1.0, 0.0, -4.04, WATER),
     "beacon_islet": lambda: terrain.beacon_islet("beacon_islet"),
     # Harbor storytelling props.

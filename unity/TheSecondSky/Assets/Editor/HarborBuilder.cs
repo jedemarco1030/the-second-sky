@@ -141,13 +141,23 @@ namespace SecondSky.EditorTools
             sun.type = LightType.Directional;
             // Warm key, cool fill: the sun carries the sunset, the trilight ambient keeps shadows blue-violet.
             sun.color = new Color(1f, 0.76f, 0.55f);
-            sun.intensity = 1.4f;
+            sun.intensity = 1.35f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.82f;
+            // Visual standard v2: shadows stay readable but open, so shaded faces keep their colour.
+            sun.shadowStrength = 0.6f;
             sun.shadowBias = 0.04f;
             sun.shadowNormalBias = 0.35f;
             sun.transform.rotation = Quaternion.Euler(32f, -125f, 0f);
             RenderSettings.sun = sun;
+
+            // Cool lavender rim from behind the scene: separates characters from the paving and tints shade.
+            var rim = new GameObject("Rim Light").AddComponent<Light>();
+            rim.transform.SetParent(_root);
+            rim.type = LightType.Directional;
+            rim.color = new Color(0.66f, 0.64f, 1f);
+            rim.intensity = 0.4f;
+            rim.shadows = LightShadows.None;
+            rim.transform.rotation = Quaternion.Euler(24f, 35f, 0f);
 
             var sky = new Material(Shader.Find("Skybox/Procedural")) { name = "SunsetSky" };
             sky.SetColor("_SkyTint", new Color(0.78f, 0.48f, 0.62f));
@@ -159,9 +169,10 @@ namespace SecondSky.EditorTools
             RenderSettings.skybox = sky;
 
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.5f, 0.52f, 0.72f);
-            RenderSettings.ambientEquatorColor = new Color(0.68f, 0.56f, 0.58f);
-            RenderSettings.ambientGroundColor = new Color(0.26f, 0.26f, 0.36f);
+            // Lifted lavender ambient: shadows fall to violet, never to near-black.
+            RenderSettings.ambientSkyColor = new Color(0.62f, 0.62f, 0.84f);
+            RenderSettings.ambientEquatorColor = new Color(0.78f, 0.66f, 0.7f);
+            RenderSettings.ambientGroundColor = new Color(0.44f, 0.41f, 0.56f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.86f, 0.62f, 0.62f);
@@ -517,7 +528,8 @@ namespace SecondSky.EditorTools
         private static readonly Dictionary<string, (float smooth, float metal, float grain, float scale, float glow, float wind)> Kit = new()
         {
             ["Stone"] = (0.18f, 0f, 0.18f, 7f, 0f, 0f),
-            ["Cobble"] = (0.24f, 0f, 0.2f, 11f, 0f, 0f),
+            // Visual standard v2: paving grain kept faint so the ground stays calm under characters.
+            ["Cobble"] = (0.22f, 0f, 0.08f, 9f, 0f, 0f),
             ["Plaster"] = (0.12f, 0f, 0.1f, 14f, 0f, 0f),
             ["Timber"] = (0.25f, 0f, 0.16f, 18f, 0f, 0f),
             ["DarkWood"] = (0.28f, 0f, 0.14f, 18f, 0f, 0f),
@@ -669,9 +681,10 @@ namespace SecondSky.EditorTools
             profile.name = "HarborPost";
             var bloom = profile.Add<Bloom>(true);
             // Restrained bloom: only lamps, windows and crystals cross the threshold.
-            bloom.intensity.Override(0.4f);
-            bloom.threshold.Override(1.1f);
-            bloom.scatter.Override(0.6f);
+            bloom.intensity.Override(0.5f);
+            bloom.threshold.Override(1.05f);
+            bloom.scatter.Override(0.65f);
+            bloom.tint.Override(new Color(1f, 0.86f, 0.7f));
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.Neutral);
             var color = profile.Add<ColorAdjustments>(true);
