@@ -21,6 +21,8 @@ var arrived := false
 var discovered := false
 var elapsed := 0.0
 var cast: Array[Sprite3D] = []
+## Milestone 1.95 (--C2): modeled Nell and Tovan replace the sprites above, which stay hidden.
+var figures: Array[Node3D] = []
 @onready var mira := $Mira as CharacterBody3D
 @onready var camera: Camera3D = $Camera
 @onready var dialogue: DialogueBox = $DialogueBox
@@ -84,6 +86,17 @@ func _ready() -> void:
 		shadow.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 		person.modulate = Color.WHITE
 		cast.append(person)
+		if "--C2" in OS.get_cmdline_user_args():
+			person.visible = false
+			var model := (
+				load("res://art/characters/%s.glb" % ["nell", "tovan"][i]) as PackedScene
+			).instantiate() as Node3D
+			for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+				part.layers = 3
+			model.position = POINTS[i]
+			model.rotation.y = [-0.35, 0.3][i]
+			$Quay.add_child(model)
+			figures.append(model)
 		$Quay.barrier(POINTS[i] + Vector3.UP, Vector3(0.72, 2, 0.6))
 	var motes := CPUParticles3D.new()
 	motes.amount = 65
@@ -121,6 +134,14 @@ func _process(delta: float) -> void:
 			npc.frame = 3 if fmod(elapsed, 5.2) > 3.6 else int(sin(elapsed * 3) > 0.25)
 		else:
 			npc.frame = 4 if fmod(elapsed, 7.5) > 6.95 else int(sin(elapsed * 1.9) > 0.0)
+	for i in figures.size():
+		var figure := figures[i]
+		var rest: float = [-0.35, 0.3][i]
+		if dialogue.is_open and focus == i:
+			var to := mira.position - figure.position
+			rest = atan2(to.x, to.z)
+		figure.rotation.y = lerp_angle(figure.rotation.y, rest, 1 - exp(-6 * delta))
+		figure.scale.y = 1.0 + 0.008 * sin(elapsed * (2.2 if i == 0 else 1.6) + i)
 	$HUD/Objective.visible = not dialogue.is_open
 	camera.position = camera.position.lerp(target(), 1 - exp(-7 * delta))
 	$Sky/Bay.position.x = -32 - camera.position.x * 2
