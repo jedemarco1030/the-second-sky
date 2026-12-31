@@ -1,0 +1,557 @@
+{
+  "armillary": {
+    "id": "armillary",
+    "triangles": 1012,
+    "nodes": 1,
+    "size": [
+      0.75,
+      1.875,
+      0.746
+    ],
+    "materials": [
+      "Brass",
+      "Crystal",
+      "Stone"
+    ]
+  },
+  "barrel": {
+    "id": "barrel",
+    "triangles": 462,
+    "nodes": 1,
+    "size": [
+      0.874,
+      1.0,
+      0.852
+    ],
+    "materials": [
+      "DarkWood",
+      "Iron",
+      "Timber"
+    ]
+  },
+  "cobble_plaza": {
+    "id": "cobble_plaza",
+    "triangles": 63186,
+    "nodes": 15,
+    "size": [
+      19.0,
+      0.103,
+      10.6
+    ],
+    "materials": [
+      "Cobble",
+      "Soil"
+    ]
+  },
+  "cobble_quay": {
+    "id": "cobble_quay",
+    "triangles": 34940,
+    "nodes": 9,
+    "size": [
+      10.5,
+      0.104,
+      10.6
+    ],
+    "materials": [
+      "Cobble",
+      "Soil"
+    ]
+  },
+  "crate_large": {
+    "id": "crate_large",
+    "triangles": 1424,
+    "nodes": 1,
+    "size": [
+      0.86,
+      0.8,
+      0.86
+    ],
+    "materials": [
+      "DarkWood",
+      "Iron",
+      "Timber"
+    ]
+  },
+  "crate_small": {
+    "id": "crate_small",
+    "triangles": 1424,
+    "nodes": 1,
+    "size": [
+      0.71,
+      0.6,
+      0.71
+    ],
+    "materials": [
+      "DarkWood",
+      "Iron",
+      "Timber"
+    ]
+  },
+  "crystal_cluster": {
+    "id": "crystal_cluster",
+    "triangles": 140,
+    "nodes": 1,
+    "size": [
+      0.418,
+      0.766,
+      0.483
+    ],
+    "materials": [
+      "Crystal",
+      "Stone"
+    ]
+  },
+  "dormant_engine": {
+    "id": "dormant_engine",
+    "triangles": 1066,
+    "nodes": 1,
+    "size": [
+      1.17,
+      1.64,
+      0.8
+    ],
+    "materials": [
+      "Brass",
+      "Crystal",
+      "Iron",
+      "Stone"
+    ]
+  },
+  "fence_3m": {
+    "id": "fence_3m",
+    "triangles": 708,
+    "nodes": 1,
+    "size": [
+      0.24,
+      1.17,
+      3.24
+    ],
+    "materials": [
+      "Brass",
+      "DarkWood",
+      "Timber"
+    ]
+  },
+  "fence_4m": {
+    "id": "fence_4m",
+    "triangles": 708,
+    "nodes": 1,
+    "size": [
+      0.24,
+      1.17,
+      4.24
+    ],
+    "materials": [
+      "Brass",
+      "DarkWood",
+      "Timber"
+    ]
+  },
+  "fishing_boat": {
+    "id": "fishing_boat",
+    "triangles": 1404,
+    "nodes": 1,
+    "size": [
+      1.6,
+      3.8,
+      4.573
+    ],
+    "materials": [
+      "DarkWood",
+      "Fabric",
+      "Produce",
+      "Rope",
+      "Timber"
+    ]
+  },
+  "grass_tuft": {
+    "id": "grass_tuft",
+    "triangles": 302,
+    "nodes": 1,
+    "size": [
+      0.601,
+      0.702,
+      0.701
+    ],
+    "materials": [
+      "Foliage"
+    ]
+  },
+  "hanging_vines": {
+    "id": "hanging_vines",
+    "triangles": 1008,
+    "nodes": 1,
+    "size": [
+      2.459,
+      1.379,
+      0.09
+    ],
+    "materials": [
+      "Foliage"
+    ]
+  },
+  "harbor_stairs": {
+    "id": "harbor_stairs",
+    "triangles": 18940,
+    "nodes": 1,
+    "size": [
+      5.62,
+      5.311,
+      6.08
+    ],
+    "materials": [
+      "Brass",
+      "DarkWood",
+      "Iron",
+      "Stone"
+    ]
+  },
+  "house_grocer": {
+    "id": "house_grocer",
+    "triangles": 31425,
+    "nodes": 1,
+    "size": [
+      5.84,
+      8.896,
+      6.439
+    ],
+    "materials": [
+      "Brass",
+      "DarkWood",
+      "Fabric",
+      "Foliage",
+      "Glass",
+      "Iron",
+      "Lamp",
+      "Petal",
+      "Plaster",
+      "Roof",
+      "Soil",
+      "Stone",
+      "Timber",
+      "WindowGlow"
+    ]
+  },
+  "house_inn": {
+    "id": "house_inn",
+    "triangles": 32495,
+    "nodes": 1,
+    "size": [
+      6.039,
+      9.006,
+      6.439
+    ],
+    "materials": [
+      "Brass",
+      "DarkWood",
+      "Foliage",
+      "Glass",
+      "Iron",
+      "Lamp",
+      "Petal",
+      "Plaster",
+      "Roof",
+      "Soil",
+      "Stone",
+      "Timber",
+      "WindowGlow"
+    ]
+  },
+  "house_moonhouse": {
+    "id": "house_moonhouse",
+    "triangles": 33805,
+    "nodes": 1,
+    "size": [
+      6.237,
+      9.688,
+      6.03
+    ],
+    "materials": [
+      "Brass",
+      "Crystal",
+      "DarkWood",
+      "Foliage",
+      "Glass",
+      "Iron",
+      "Lamp",
+      "Petal",
+      "Plaster",
+      "Roof",
+      "Soil",
+      "Stone",
+      "Timber",
+      "WindowGlow"
+    ]
+  },
+  "house_workshop": {
+    "id": "house_workshop",
+    "triangles": 43125,
+    "nodes": 1,
+    "size": [
+      8.819,
+      9.825,
+      6.03
+    ],
+    "materials": [
+      "Brass",
+      "Crystal",
+      "DarkWood",
+      "Foliage",
+      "Glass",
+      "Iron",
+      "Lamp",
+      "Petal",
+      "Plaster",
+      "Roof",
+      "Soil",
+      "Stone",
+      "Timber",
+      "WindowGlow"
+    ]
+  },
+  "ivy_patch": {
+    "id": "ivy_patch",
+    "triangles": 1128,
+    "nodes": 1,
+    "size": [
+      2.213,
+      1.811,
+      0.188
+    ],
+    "materials": [
+      "DarkWood",
+      "Foliage"
+    ]
+  },
+  "lamp_post": {
+    "id": "lamp_post",
+    "triangles": 668,
+    "nodes": 1,
+    "size": [
+      0.899,
+      2.726,
+      0.52
+    ],
+    "materials": [
+      "Brass",
+      "Glass",
+      "Iron",
+      "Lamp"
+    ]
+  },
+  "market_stall": {
+    "id": "market_stall",
+    "triangles": 5254,
+    "nodes": 1,
+    "size": [
+      4.0,
+      2.83,
+      1.93
+    ],
+    "materials": [
+      "Brass",
+      "DarkWood",
+      "Fabric",
+      "Foliage",
+      "Produce",
+      "Rope",
+      "Timber",
+      "Wicker"
+    ]
+  },
+  "pier": {
+    "id": "pier",
+    "triangles": 5700,
+    "nodes": 1,
+    "size": [
+      2.955,
+      2.195,
+      8.042
+    ],
+    "materials": [
+      "DarkWood",
+      "Iron",
+      "Rope",
+      "Timber"
+    ]
+  },
+  "planter_box": {
+    "id": "planter_box",
+    "triangles": 1664,
+    "nodes": 1,
+    "size": [
+      1.303,
+      0.691,
+      0.441
+    ],
+    "materials": [
+      "Foliage",
+      "Petal",
+      "Soil",
+      "Timber"
+    ]
+  },
+  "radio": {
+    "id": "radio",
+    "triangles": 1962,
+    "nodes": 1,
+    "size": [
+      1.52,
+      1.59,
+      0.647
+    ],
+    "materials": [
+      "Brass",
+      "Crystal",
+      "DarkWood",
+      "Glass",
+      "Iron",
+      "Leather"
+    ]
+  },
+  "sack": {
+    "id": "sack",
+    "triangles": 160,
+    "nodes": 1,
+    "size": [
+      0.6,
+      0.7,
+      0.571
+    ],
+    "materials": [
+      "Fabric",
+      "Rope"
+    ]
+  },
+  "seawall_plaza": {
+    "id": "seawall_plaza",
+    "triangles": 23664,
+    "nodes": 1,
+    "size": [
+      19.0,
+      3.54,
+      0.62
+    ],
+    "materials": [
+      "Stone"
+    ]
+  },
+  "seawall_quay": {
+    "id": "seawall_quay",
+    "triangles": 3468,
+    "nodes": 1,
+    "size": [
+      10.5,
+      1.14,
+      0.62
+    ],
+    "materials": [
+      "Stone"
+    ]
+  },
+  "shore_rocks": {
+    "id": "shore_rocks",
+    "triangles": 1280,
+    "nodes": 1,
+    "size": [
+      30.867,
+      0.733,
+      2.064
+    ],
+    "materials": [
+      "Stone"
+    ]
+  },
+  "shrub_flowering": {
+    "id": "shrub_flowering",
+    "triangles": 1640,
+    "nodes": 1,
+    "size": [
+      1.042,
+      1.101,
+      1.218
+    ],
+    "materials": [
+      "DarkWood",
+      "Foliage",
+      "Petal"
+    ]
+  },
+  "shrub_hydrangea": {
+    "id": "shrub_hydrangea",
+    "triangles": 1640,
+    "nodes": 1,
+    "size": [
+      0.953,
+      0.949,
+      0.848
+    ],
+    "materials": [
+      "DarkWood",
+      "Foliage",
+      "Petal"
+    ]
+  },
+  "shrub_round": {
+    "id": "shrub_round",
+    "triangles": 1000,
+    "nodes": 1,
+    "size": [
+      0.894,
+      1.006,
+      1.196
+    ],
+    "materials": [
+      "DarkWood",
+      "Foliage"
+    ]
+  },
+  "signal_arch": {
+    "id": "signal_arch",
+    "triangles": 6154,
+    "nodes": 1,
+    "size": [
+      6.25,
+      7.844,
+      1.595
+    ],
+    "materials": [
+      "Brass",
+      "Crystal",
+      "DarkWood",
+      "Stone"
+    ]
+  },
+  "tree_small": {
+    "id": "tree_small",
+    "triangles": 2972,
+    "nodes": 1,
+    "size": [
+      2.388,
+      2.749,
+      2.315
+    ],
+    "materials": [
+      "DarkWood",
+      "Foliage",
+      "Soil",
+      "Stone"
+    ]
+  },
+  "wall_lantern": {
+    "id": "wall_lantern",
+    "triangles": 304,
+    "nodes": 1,
+    "size": [
+      0.252,
+      0.63,
+      0.546
+    ],
+    "materials": [
+      "Brass",
+      "Glass",
+      "Iron",
+      "Lamp"
+    ]
+  }
+}
