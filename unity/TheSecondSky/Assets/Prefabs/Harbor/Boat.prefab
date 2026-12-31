@@ -66,8 +66,9 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: ff800d7d1d62798699a6fa277ba79b23, type: 2}
+  - {fileID: 2100000, guid: cfc589692a56cc37aa6ed7b1ef2eecd3, type: 2}
   - {fileID: 2100000, guid: 6fef77906a09f4930807cbefd815c663, type: 2}
+  - {fileID: 2100000, guid: ff800d7d1d62798699a6fa277ba79b23, type: 2}
   - {fileID: 2100000, guid: 8e9f0a6cc2af3289a83dd77a0841e9bb, type: 2}
   - {fileID: 2100000, guid: 393665752fc30686e9f7b2263fb3bf05, type: 2}
   - {fileID: 2100000, guid: a3ce6f955b475391b81ad0e4e20f9ec4, type: 2}
@@ -103,7 +104,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3411474256832142453}
-  - component: {fileID: 1526751363326343260}
+  - component: {fileID: 5961284142102247609}
   m_Layer: 0
   m_Name: Boat
   m_TagString: Untagged
@@ -127,7 +128,7 @@ Transform:
   - {fileID: 6097990224638880389}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1526751363326343260
+--- !u!114 &5961284142102247609
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
