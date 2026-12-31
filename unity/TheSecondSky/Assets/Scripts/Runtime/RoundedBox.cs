@@ -9,7 +9,9 @@ namespace SecondSky
         public static Mesh Build(Vector3 size, float radius, int segments = 3)
         {
             Vector3 half = size * 0.5f;
-            radius = Mathf.Min(radius, half.x * 0.95f, half.y * 0.95f, half.z * 0.95f);
+            radius = Mathf.Clamp(radius, 0f, Mathf.Min(half.x, half.y, half.z) * 0.95f);
+            if (radius < 1e-4f) segments = 0;
+
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
             var uvs = new List<Vector2>();
@@ -34,7 +36,7 @@ namespace SecondSky
                         Mathf.Clamp(p.y, -half.y + radius, half.y - radius),
                         Mathf.Clamp(p.z, -half.z + radius, half.z - radius));
                     Vector3 offset = p - inner;
-                    Vector3 normal = offset.sqrMagnitude > 1e-8f ? offset.normalized : Vector3.zero;
+                    Vector3 normal = offset.sqrMagnitude > 1e-10f ? offset.normalized : Vector3.zero;
                     if (normal == Vector3.zero) normal[axis] = sign;
                     vertices.Add(inner + normal * radius);
                     normals.Add(normal);
@@ -42,16 +44,12 @@ namespace SecondSky
                 }
 
                 int width = us.Length;
-                var faceNormal = Vector3.zero;
-                faceNormal[axis] = sign;
                 for (int j = 0; j < vs.Length - 1; j++)
                 for (int i = 0; i < width - 1; i++)
                 {
                     int i0 = start + j * width + i, i1 = i0 + 1, i2 = i0 + width, i3 = i2 + 1;
-                    Vector3 n = Vector3.Cross(vertices[i1] - vertices[i0], vertices[i2] - vertices[i0]);
-                    bool flip = Vector3.Dot(n, faceNormal) < 0f;
-                    if (flip) triangles.AddRange(new[] { i0, i1, i2, i1, i3, i2 });
-                    else triangles.AddRange(new[] { i0, i2, i1, i1, i2, i3 });
+                    AddOutward(vertices, normals, triangles, i0, i2, i1);
+                    AddOutward(vertices, normals, triangles, i1, i2, i3);
                 }
             }
 
@@ -65,18 +63,32 @@ namespace SecondSky
             return mesh;
         }
 
+        /// <summary>
+        /// Unity treats clockwise triangles as front faces, which makes Cross(b - a, c - a) the visible side.
+        /// Emits the triangle so that side agrees with the outward vertex normals, and drops slivers that
+        /// collapse where bevel rows meet at a corner.
+        /// </summary>
+        private static void AddOutward(List<Vector3> v, List<Vector3> n, List<int> tris, int a, int b, int c)
+        {
+            Vector3 cross = Vector3.Cross(v[b] - v[a], v[c] - v[a]);
+            if (cross.sqrMagnitude < 1e-14f) return;
+            Vector3 outward = n[a] + n[b] + n[c];
+            if (Vector3.Dot(cross, outward) >= 0f) tris.AddRange(new[] { a, b, c });
+            else tris.AddRange(new[] { a, c, b });
+        }
+
         private static float[] Stops(float half, float radius, int segments)
         {
-            var stops = new List<float>();
             float inner = half - radius;
+            if (segments == 0) return new[] { -half, half };
+            var stops = new List<float>();
             for (int k = 0; k <= segments; k++)
                 stops.Add(-inner - radius * Mathf.Cos(k * Mathf.PI * 0.5f / segments));
-            if (inner > 1e-4f)
-                for (int k = 0; k <= segments; k++)
-                    stops.Add(inner + radius * Mathf.Sin(k * Mathf.PI * 0.5f / segments));
-            else
-                for (int k = 1; k <= segments; k++)
-                    stops.Add(radius * Mathf.Sin(k * Mathf.PI * 0.5f / segments));
+            for (int k = 0; k <= segments; k++)
+            {
+                float s = inner + radius * Mathf.Sin(k * Mathf.PI * 0.5f / segments);
+                if (s - stops[^1] > 1e-5f) stops.Add(s);
+            }
             return stops.ToArray();
         }
     }
