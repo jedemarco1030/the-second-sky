@@ -34,7 +34,7 @@ TO_BLENDER = Matrix(((-1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 LIBRARY = [
     "Stone", "Cobble", "Plaster", "Timber", "DarkWood", "Roof", "Brass", "Iron",
     "Glass", "WindowGlow", "Fabric", "Leather", "Foliage", "Petal", "Crystal",
-    "Soil", "Wicker", "Produce", "Lamp", "Rope",
+    "Soil", "Wicker", "Produce", "Lamp", "Rope", "Paint", "WetWood",
 ]
 
 

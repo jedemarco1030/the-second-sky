@@ -396,14 +396,44 @@ def pier(aid, cx, z0, z1, width, deck_y, water):
     r = a.rng
     for side in (-1, 1):
         a.add(box((0.18, 0.22, z1 - z0), (cx + side * (width / 2 - 0.25), deck_y - 0.2, (z0 + z1) / 2)), "DarkWood", DARK)
+    # Sun and salt bleach exposed decking toward silver-grey; the odd replaced plank stays warm and new.
+    silver = hexc("a8a196")
+    fresh = hexc("c08a5a")
     z = z0
     while z < z1 - 0.05:
         pw = r.uniform(0.2, 0.26)
-        tone = shade(mix(TIMBER, hexc("a98a6a"), r.uniform(0, 0.6)), r.uniform(0.85, 1.05))
+        roll = r.random()
+        if roll < 0.08:
+            tone = shade(fresh, r.uniform(0.92, 1.02))
+        else:
+            tone = shade(mix(TIMBER, silver, r.uniform(0.25, 0.65)), r.uniform(0.86, 1.02))
+        # Planks nearer the seaward end take more spray, so they read darker and damper.
+        wet = max(0.0, 1.0 - (z - z0) / 2.5) * 0.35
         sag = r.uniform(-0.01, 0.006)
+
+        def plank_col(p, n, tone=tone, wet=wet):
+            edge = min(1.0, abs(p[0] - cx) / (width / 2))
+            c = shade(tone, 0.92 + 0.1 * n3(p, 2.2, 9))
+            c = mix(c, silver, 0.3 * max(0.0, edge - 0.6) / 0.4)
+            return shade(c, 1.0 - wet - (0.12 if n[1] < 0.5 else 0.0))
+
         a.add(box((width + r.uniform(-0.08, 0.08), 0.07, pw - 0.025), (cx + r.uniform(-0.04, 0.04), deck_y - 0.035 + sag, z + pw / 2),
-                  bevel=0.015, segments=2), "Timber", lambda p, n, tone=tone: shade(tone, 0.9 + 0.12 * n3(p, 3, 9)))
+                  bevel=0.015, segments=2), "Timber", plank_col)
         z += pw
+    algae, barnacle, tar = hexc("3f5c3c"), hexc("b8b2a2"), hexc("2a211c")
+
+    def piling_col(p, n):
+        y = p[1]
+        if y < water - 0.15:
+            return mix(tar, algae, 0.55 + 0.25 * n3(p, 5, 3))
+        if y < water + 0.2:
+            # Tide line: algae fading up into a crust of pale barnacles.
+            t = (y - (water - 0.15)) / 0.35
+            crust = barnacle if n3(p, 14, 7) > 0.15 else algae
+            return mix(algae, crust, t)
+        dry = shade(DARK, 0.88 + 0.12 * n3(p, 3, 11))
+        return mix(dry, hexc("6d6359"), 0.25 * max(0.0, min(1.0, (y - deck_y) / 0.4)))
+
     zz = z0 + 0.3
     while zz < z1:
         for side in (-1, 1):
@@ -411,8 +441,7 @@ def pier(aid, cx, z0, z1, width, deck_y, water):
             low = water - 1.4
             prof = [(0.17, low), (0.17, water), (0.16, deck_y), (0.15, deck_y + 0.35), (0.12, deck_y + 0.42), (0, deck_y + 0.44)]
             lean = Matrix.Translation((x, 0, zz)) @ Matrix.Rotation(r.uniform(-0.04, 0.04), 4, "Z")
-            a.add(lathe(prof, 10), "DarkWood",
-                  lambda p, n: mix(shade(DARK, 0.9), hexc("3d5a3a"), max(0.0, (water + 0.25 - p.y) / 0.4)), matrix=lean)
+            a.add(lathe(prof, 10), "WetWood", piling_col, matrix=lean)
             for k in range(3):
                 yy = deck_y + 0.12 + k * 0.06
                 a.add(lathe([(0.172, yy - 0.025), (0.185, yy), (0.172, yy + 0.025)], 10), "Rope", hexc("c4a874"),

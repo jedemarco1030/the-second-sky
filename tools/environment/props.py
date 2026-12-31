@@ -286,15 +286,31 @@ def boat(aid, length=4.4, beam=1.6):
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
 
-    def hull_col(p, n):
-        if p.y > 0.5:
-            return hexc("2f7f86")
-        if p.y < 0.06:
-            return hexc("6b3a2e")
-        band = int((p.y + 0.2) / 0.11) % 2
-        return shade(hexc("d8c8a8"), 0.92 if band else 1.0)
+    sheer_paint, strake_paint = hexc("2f7f86"), hexc("e2d4b4")
+    boot, antifoul, bare = hexc("f2ece0"), hexc("7a3428"), hexc("8a6248")
 
-    a.add(bm, "Timber", hull_col)
+    def hull_col(p, n):
+        y = p.y
+        wear = n3(p, 7, 13)
+        if y < 0.03:
+            # Antifouling below the waterline, with a darker weed shadow toward the keel.
+            return mix(antifoul, hexc("3e3a2a"), max(0.0, min(1.0, (0.0 - y) / 0.15)) * 0.6)
+        if y < 0.09:
+            return boot
+        if y > 0.5:
+            c = sheer_paint
+            # Rubbing wear along the gunwale where lines and fenders chafe.
+            if y > 0.62 and wear > 0.1:
+                c = mix(c, bare, 0.6)
+        else:
+            band = int((y + 0.2) / 0.11) % 2
+            c = shade(strake_paint, 0.9 if band else 1.0)
+            if wear > 0.35:
+                c = mix(c, bare, 0.45)
+        # Faint rust-and-salt streaking runs down from the sheer.
+        return shade(c, 0.93 + 0.07 * n3((p.x * 0.5, p.y * 6, p.z * 0.5), 1, 21))
+
+    a.add(bm, "Paint", hull_col)
     a.add(box((0.08, 0.08, length * 0.96), (0, -0.16, 0), bevel=0.02), "DarkWood", DARK)
     stem = [Vector((0, -0.05 + 0.9 * math.sin(t * math.pi / 2) ** 2, half - 0.05 + 0.18 * math.sin(t * math.pi / 2))) for t in
             [k / 6 for k in range(7)]]
@@ -320,7 +336,9 @@ def boat(aid, length=4.4, beam=1.6):
     for j in range(rows):
         for i in range(cols):
             sb.faces.new([grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]])
-    a.add(sb, "Fabric", lambda p, n: shade(CANVAS, 0.9 + 0.08 * math.sin(p.y * 9)))
+    # Seams read as soft horizontal panels; the foot is tea-stained from spray and the luff is cleaner.
+    a.add(sb, "Fabric", lambda p, n: mix(shade(CANVAS, 0.9 + 0.08 * math.sin(p.y * 9)), hexc("c9b48c"),
+                                         0.45 * max(0.0, 1.6 - p.y) / 0.6))
     for end in (Vector((0, 0.7, half + 0.1)), Vector((0, 0.75, -half + 0.05)), Vector((0.7, 0.62, 0.55)), Vector((-0.7, 0.62, 0.55))):
         a.add(tube([Vector((0, 3.5, 0.55)), end], 0.008, sides=4, cap=False), "Rope", ROPE)
     # Fishing gear: net heap, buoys, an oar, a crate.

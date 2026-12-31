@@ -549,6 +549,10 @@ namespace SecondSky.EditorTools
             ["Produce"] = (0.5f, 0f, 0.05f, 20f, 0f, 0.02f),
             ["Lamp"] = (0.5f, 0f, 0f, 1f, 1.8f, 0f),
             ["Rope"] = (0.12f, 0f, 0.22f, 30f, 0f, 0.03f),
+            // Semi-gloss marine enamel over planking: a soft sheen, with the wood grain only faintly showing through.
+            ["Paint"] = (0.46f, 0f, 0.07f, 22f, 0f, 0f),
+            // Pilings and anything that sits in the splash zone: darker, slicker and coarser-grained than deck timber.
+            ["WetWood"] = (0.5f, 0f, 0.2f, 12f, 0f, 0f),
         };
 
         private static Material EnvMat(string importedName)

@@ -234,6 +234,7 @@
     "materials": [
       "DarkWood",
       "Fabric",
+      "Paint",
       "Produce",
       "Rope",
       "Timber"
@@ -484,15 +485,16 @@
     "triangles": 5700,
     "nodes": 1,
     "size": [
-      2.955,
-      2.195,
-      8.042
+      2.998,
+      2.194,
+      7.95
     ],
     "materials": [
       "DarkWood",
       "Iron",
       "Rope",
-      "Timber"
+      "Timber",
+      "WetWood"
     ]
   },
   "planter_box": {
