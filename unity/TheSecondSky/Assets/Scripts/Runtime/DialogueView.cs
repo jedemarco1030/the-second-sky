@@ -76,7 +76,11 @@ namespace SecondSky
         {
             if (_prompt == null || !_prompt.gameObject.activeSelf || _camera == null) return;
             Vector3 viewport = _camera.WorldToViewportPoint(_promptWorld);
-            _prompt.anchoredPosition = new Vector2(viewport.x * 1920f * Aspect() - 135f, viewport.y * 1080f);
+            // Keep the whole panel on screen and clear of the objective card in the top-left corner.
+            float width = 1920f * Aspect();
+            float x = Mathf.Clamp(viewport.x * width - 135f, 24f, width - 270f - 24f);
+            float y = Mathf.Clamp(viewport.y * 1080f, 24f, 1080f - 260f);
+            _prompt.anchoredPosition = new Vector2(x, y);
         }
 
         private float Aspect() => _camera.aspect / (16f / 9f);

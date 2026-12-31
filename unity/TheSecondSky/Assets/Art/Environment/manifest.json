@@ -29,13 +29,42 @@
       "Timber"
     ]
   },
+  "beacon_islet": {
+    "id": "beacon_islet",
+    "triangles": 712,
+    "nodes": 1,
+    "size": [
+      6.333,
+      5.146,
+      5.734
+    ],
+    "materials": [
+      "Crystal",
+      "Roof",
+      "Stone"
+    ]
+  },
+  "cobble_east": {
+    "id": "cobble_east",
+    "triangles": 19116,
+    "nodes": 20,
+    "size": [
+      14.0,
+      0.094,
+      17.6
+    ],
+    "materials": [
+      "Cobble",
+      "Soil"
+    ]
+  },
   "cobble_plaza": {
     "id": "cobble_plaza",
-    "triangles": 63186,
+    "triangles": 15762,
     "nodes": 15,
     "size": [
       19.0,
-      0.103,
+      0.094,
       10.6
     ],
     "materials": [
@@ -45,16 +74,47 @@
   },
   "cobble_quay": {
     "id": "cobble_quay",
-    "triangles": 34940,
+    "triangles": 8834,
     "nodes": 9,
     "size": [
       10.5,
-      0.104,
+      0.093,
       10.6
     ],
     "materials": [
       "Cobble",
       "Soil"
+    ]
+  },
+  "cobble_west": {
+    "id": "cobble_west",
+    "triangles": 18584,
+    "nodes": 20,
+    "size": [
+      14.0,
+      0.094,
+      17.6
+    ],
+    "materials": [
+      "Cobble",
+      "Soil"
+    ]
+  },
+  "conduit_pylon": {
+    "id": "conduit_pylon",
+    "triangles": 396,
+    "nodes": 1,
+    "size": [
+      0.953,
+      1.927,
+      0.5
+    ],
+    "materials": [
+      "Brass",
+      "Crystal",
+      "Iron",
+      "Leather",
+      "Stone"
     ]
   },
   "crate_large": {
@@ -147,6 +207,21 @@
       "Timber"
     ]
   },
+  "fish_crate": {
+    "id": "fish_crate",
+    "triangles": 732,
+    "nodes": 1,
+    "size": [
+      0.9,
+      0.28,
+      0.64
+    ],
+    "materials": [
+      "Glass",
+      "Produce",
+      "Timber"
+    ]
+  },
   "fishing_boat": {
     "id": "fishing_boat",
     "triangles": 1404,
@@ -175,6 +250,21 @@
     ],
     "materials": [
       "Foliage"
+    ]
+  },
+  "hanging_sign": {
+    "id": "hanging_sign",
+    "triangles": 320,
+    "nodes": 2,
+    "size": [
+      0.3,
+      0.562,
+      0.757
+    ],
+    "materials": [
+      "Brass",
+      "Iron",
+      "Timber"
     ]
   },
   "hanging_vines": {
@@ -359,6 +449,36 @@
       "Wicker"
     ]
   },
+  "mooring_bollard": {
+    "id": "mooring_bollard",
+    "triangles": 396,
+    "nodes": 1,
+    "size": [
+      0.4,
+      0.64,
+      0.4
+    ],
+    "materials": [
+      "Brass",
+      "Iron",
+      "Rope"
+    ]
+  },
+  "net_rack": {
+    "id": "net_rack",
+    "triangles": 1412,
+    "nodes": 1,
+    "size": [
+      2.5,
+      1.64,
+      0.166
+    ],
+    "materials": [
+      "DarkWood",
+      "Rope",
+      "Timber"
+    ]
+  },
   "pier": {
     "id": "pier",
     "triangles": 5700,
@@ -409,6 +529,19 @@
       "Leather"
     ]
   },
+  "rope_coil": {
+    "id": "rope_coil",
+    "triangles": 1112,
+    "nodes": 1,
+    "size": [
+      1.03,
+      0.084,
+      0.699
+    ],
+    "materials": [
+      "Rope"
+    ]
+  },
   "sack": {
     "id": "sack",
     "triangles": 160,
@@ -421,6 +554,19 @@
     "materials": [
       "Fabric",
       "Rope"
+    ]
+  },
+  "seawall_east": {
+    "id": "seawall_east",
+    "triangles": 4548,
+    "nodes": 1,
+    "size": [
+      14.0,
+      1.14,
+      0.62
+    ],
+    "materials": [
+      "Stone"
     ]
   },
   "seawall_plaza": {
@@ -443,6 +589,19 @@
     "size": [
       10.5,
       1.14,
+      0.62
+    ],
+    "materials": [
+      "Stone"
+    ]
+  },
+  "seawall_west": {
+    "id": "seawall_west",
+    "triangles": 17724,
+    "nodes": 1,
+    "size": [
+      14.0,
+      3.54,
       0.62
     ],
     "materials": [

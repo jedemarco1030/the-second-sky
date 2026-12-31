@@ -25,7 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Emission: 2.2
+    - _Emission: 1.35
     - _Grain: 0
     - _GrainScale: 1
     - _Metallic: 0

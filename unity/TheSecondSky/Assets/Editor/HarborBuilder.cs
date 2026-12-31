@@ -72,11 +72,14 @@ namespace SecondSky.EditorTools
             Houses();
             Market();
             Props();
+            Storytelling();
+            Outskirts();
             Sea();
 
             var cam = CameraRig(pipeline);
             Cast(cam);
             Reflections();
+            HarborPrefabs.SaveKitPrefabs(_root);
 
             AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -136,10 +139,13 @@ namespace SecondSky.EditorTools
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.transform.SetParent(_root);
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.74f, 0.52f);
-            sun.intensity = 1.35f;
+            // Warm key, cool fill: the sun carries the sunset, the trilight ambient keeps shadows blue-violet.
+            sun.color = new Color(1f, 0.76f, 0.55f);
+            sun.intensity = 1.4f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.75f;
+            sun.shadowStrength = 0.82f;
+            sun.shadowBias = 0.04f;
+            sun.shadowNormalBias = 0.35f;
             sun.transform.rotation = Quaternion.Euler(32f, -125f, 0f);
             RenderSettings.sun = sun;
 
@@ -153,9 +159,9 @@ namespace SecondSky.EditorTools
             RenderSettings.skybox = sky;
 
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.58f, 0.5f, 0.68f);
-            RenderSettings.ambientEquatorColor = new Color(0.78f, 0.58f, 0.52f);
-            RenderSettings.ambientGroundColor = new Color(0.3f, 0.27f, 0.36f);
+            RenderSettings.ambientSkyColor = new Color(0.5f, 0.52f, 0.72f);
+            RenderSettings.ambientEquatorColor = new Color(0.68f, 0.56f, 0.58f);
+            RenderSettings.ambientGroundColor = new Color(0.26f, 0.26f, 0.36f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.86f, 0.62f, 0.62f);
@@ -265,9 +271,10 @@ namespace SecondSky.EditorTools
             var water = GameObject.CreatePrimitive(PrimitiveType.Plane);
             water.name = "Water";
             water.transform.SetParent(sea);
-            // Like Godot's 68 x 20 m plane, the 3D sea stops at the quay so the painted bay shows behind it.
-            water.transform.position = new Vector3(3f, WaterLevel, -8f);
-            water.transform.localScale = new Vector3(6.8f, 1f, 2.4f);
+            // 100 x 60 m: from the quay face (z 4) out past anything the camera can frame from the pier end,
+            // and well beyond the outskirts on either side, so the sea never meets the backdrop on screen.
+            water.transform.position = new Vector3(1f, WaterLevel, -26f);
+            water.transform.localScale = new Vector3(10f, 1f, 6f);
             Object.DestroyImmediate(water.GetComponent<Collider>());
             var renderer = water.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = WaterMaterial();
@@ -279,6 +286,74 @@ namespace SecondSky.EditorTools
             boat.SetPositionAndRotation(new Vector3(6.5f, WaterLevel, -8.5f), Quaternion.Euler(0f, 18f, 0f));
             Env("fishing_boat", boat, boat.position, 18f).gameObject.isStatic = false;
             boat.gameObject.AddComponent<Bob>();
+
+            // A second boat riding at anchor east of the pier, out of phase with the first.
+            var anchored = Group("AnchoredBoat", sea);
+            anchored.SetPositionAndRotation(new Vector3(18.5f, WaterLevel, -10.5f), Quaternion.Euler(0f, -32f, 0f));
+            Env("fishing_boat", anchored, anchored.position, -32f, 0.9f);
+            var bob = anchored.gameObject.AddComponent<Bob>();
+            bob.height = 0.08f;
+            bob.roll = 2.6f;
+            bob.phase = 1.9f;
+
+            // Offshore beacon islets: the far one sits in the fog band, giving atmospheric depth.
+            Env("beacon_islet", sea, new Vector3(-3.5f, WaterLevel - 0.3f, -19f), 40f, 0.9f);
+            Env("beacon_islet", sea, new Vector3(26f, WaterLevel - 0.3f, -24f), -15f, 1.3f);
+        }
+
+        /// <summary>Unreachable land past the playable edges so no camera position exposes the void.</summary>
+        private static void Outskirts()
+        {
+            var west = Group("OutskirtsWest");
+            Env("cobble_west", west, Vector3.zero);
+            Env("seawall_west", west, Vector3.zero);
+            Env("house_grocer", west, new Vector3(-19f, PlazaTop, 9.5f), 0f, 1f);
+            Env("house_workshop", west, new Vector3(-25.6f, PlazaTop, 9.8f), 0f, 0.95f);
+            Env("tree_small", west, new Vector3(-17.4f, PlazaTop, 4.2f), 200f, 1.1f);
+            Env("shrub_hydrangea", west, new Vector3(-21f, PlazaTop, 5.6f), 30f);
+            Env("lamp_post", west, new Vector3(-22.5f, PlazaTop, -2.6f), 170f);
+
+            var east = Group("OutskirtsEast");
+            Env("cobble_east", east, Vector3.zero);
+            Env("seawall_east", east, Vector3.zero);
+            Env("house_moonhouse", east, new Vector3(21f, 0f, 9.5f), 0f, 0.95f);
+            Env("house_inn", east, new Vector3(27.2f, 0f, 9.8f), 0f, 1f);
+            Env("net_rack", east, new Vector3(22.5f, 0f, -1.8f), 10f);
+            Env("barrel", east, new Vector3(20.2f, 0f, 2.5f), 40f);
+            Env("crate_large", east, new Vector3(25.5f, 0f, 1.2f), -12f);
+            Env("mooring_bollard", east, new Vector3(24f, 0f, -3.55f));
+            Env("mooring_bollard", east, new Vector3(28.5f, 0f, -3.55f));
+        }
+
+        /// <summary>Harbor-life dressing: moorings, catch, nets, signage and signal-age relay posts.</summary>
+        private static void Storytelling()
+        {
+            var story = Group("Storytelling");
+            // Moorings along the quay edge and the pier.
+            foreach (var at in new[] { new Vector3(8.4f, 0f, -3.5f), new Vector3(17.4f, 0f, -3.5f),
+                         new Vector3(11.05f, 0f, -11.6f), new Vector3(13.45f, 0f, -11.6f), new Vector3(13.45f, 0f, -7.5f) })
+                Env("mooring_bollard", story, at, Rand(0f, 360f));
+            Env("rope_coil", story, new Vector3(11.3f, 0.02f, -6.2f), 30f);
+            Env("rope_coil", story, new Vector3(16.1f, 0.02f, -1.6f), 140f, 0.85f);
+            Env("rope_coil", story, new Vector3(-12.6f, PlazaTop + 0.02f, -3f), 75f, 0.8f);
+
+            // The fishmonger's corner beside the quay crates.
+            Env("fish_crate", story, new Vector3(14.6f, 0f, -1.3f), 12f);
+            Env("fish_crate", story, new Vector3(14.75f, 0.28f, -1.25f), -8f, 0.95f);
+            Collider(story, "FishCrates", new Vector3(14.65f, 0.3f, -1.3f), new Vector3(1f, 0.6f, 0.7f));
+            Env("net_rack", story, new Vector3(9.6f, 0f, 6.3f), 180f);
+            Collider(story, "NetRack", new Vector3(9.6f, 0.8f, 6.3f), new Vector3(2.4f, 1.6f, 0.3f));
+
+            // Hanging signs on the inn, grocer and workshop fronts (the board chunk swings in the shader wind).
+            Env("hanging_sign", story, new Vector3(-15.4f, PlazaTop + 3.1f, 6.95f), 90f);
+            Env("hanging_sign", story, new Vector3(-0.3f, PlazaTop + 3f, 6.95f), 90f);
+            Env("hanging_sign", story, new Vector3(9.8f, 3.2f, 6.95f), 90f);
+
+            // Relay pylons: the harbor still runs on the old signal network.
+            Env("conduit_pylon", story, new Vector3(-15f, PlazaTop, -2.9f), 15f);
+            Collider(story, "PylonWest", new Vector3(-15f, PlazaTop + 0.9f, -2.9f), new Vector3(0.5f, 1.8f, 0.5f));
+            Env("conduit_pylon", story, new Vector3(17.3f, 0f, 4.7f), -100f);
+            Collider(story, "PylonEast", new Vector3(17.3f, 0.9f, 4.7f), new Vector3(0.5f, 1.8f, 0.5f));
         }
 
         // ---------------------------------------------------------------- buildings
@@ -449,17 +524,18 @@ namespace SecondSky.EditorTools
             ["Roof"] = (0.38f, 0f, 0.1f, 10f, 0f, 0f),
             ["Brass"] = (0.62f, 0.8f, 0.06f, 20f, 0f, 0f),
             ["Iron"] = (0.42f, 0.6f, 0.08f, 20f, 0f, 0f),
-            ["Glass"] = (0.92f, 0f, 0f, 1f, 0.15f, 0f),
-            ["WindowGlow"] = (0.6f, 0f, 0f, 1f, 1.8f, 0f),
+            ["Glass"] = (0.92f, 0f, 0f, 1f, 0.1f, 0f),
+            // Emissives sit just above the bloom threshold: they glow without blowing out.
+            ["WindowGlow"] = (0.6f, 0f, 0f, 1f, 1.15f, 0f),
             ["Fabric"] = (0.1f, 0f, 0.08f, 30f, 0f, 0.05f),
             ["Leather"] = (0.3f, 0f, 0.1f, 25f, 0f, 0f),
             ["Foliage"] = (0.28f, 0f, 0.12f, 16f, 0f, 0.06f),
             ["Petal"] = (0.32f, 0f, 0.05f, 20f, 0f, 0.06f),
-            ["Crystal"] = (0.85f, 0f, 0f, 1f, 2.2f, 0f),
+            ["Crystal"] = (0.85f, 0f, 0f, 1f, 1.35f, 0f),
             ["Soil"] = (0.06f, 0f, 0.25f, 9f, 0f, 0f),
             ["Wicker"] = (0.2f, 0f, 0.22f, 25f, 0f, 0f),
             ["Produce"] = (0.5f, 0f, 0.05f, 20f, 0f, 0.02f),
-            ["Lamp"] = (0.5f, 0f, 0f, 1f, 3f, 0f),
+            ["Lamp"] = (0.5f, 0f, 0f, 1f, 1.8f, 0f),
             ["Rope"] = (0.12f, 0f, 0.22f, 30f, 0f, 0.03f),
         };
 
@@ -592,17 +668,25 @@ namespace SecondSky.EditorTools
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             profile.name = "HarborPost";
             var bloom = profile.Add<Bloom>(true);
-            bloom.intensity.Override(0.65f);
-            bloom.threshold.Override(1.0f);
-            bloom.scatter.Override(0.7f);
+            // Restrained bloom: only lamps, windows and crystals cross the threshold.
+            bloom.intensity.Override(0.4f);
+            bloom.threshold.Override(1.1f);
+            bloom.scatter.Override(0.6f);
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.Neutral);
             var color = profile.Add<ColorAdjustments>(true);
-            color.saturation.Override(14f);
-            color.contrast.Override(8f);
-            color.postExposure.Override(0.15f);
+            color.saturation.Override(10f);
+            color.contrast.Override(10f);
+            color.postExposure.Override(0.1f);
+            // Warm highlights, cool shadows: the sunset grade that ties every location together.
+            var split = profile.Add<SplitToning>(true);
+            split.highlights.Override(new Color(1f, 0.78f, 0.58f));
+            split.shadows.Override(new Color(0.42f, 0.48f, 0.72f));
+            split.balance.Override(-15f);
+            var lgg = profile.Add<ShadowsMidtonesHighlights>(true);
+            lgg.shadows.Override(new Vector4(0.94f, 0.96f, 1.06f, -0.02f));
             var vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(0.22f);
+            vignette.intensity.Override(0.18f);
             vignette.color.Override(new Color(0.2f, 0.12f, 0.22f));
             AssetDatabase.DeleteAsset(GeneratedDir + "/HarborPost.asset");
             AssetDatabase.CreateAsset(profile, GeneratedDir + "/HarborPost.asset");
@@ -633,7 +717,9 @@ namespace SecondSky.EditorTools
             var follow = cam.gameObject.AddComponent<FollowCamera>();
             var controller = mira.gameObject.AddComponent<MiraController>();
             controller.Configure(mira.GetComponent<CharacterRig>(), weapons, follow);
-            follow.Configure(mira, new Vector2(-12f, -1.5f), new Vector2(14f, 2.5f));
+            // Focus bounds cover every walkable spot, including the pier end at z -12, while the outskirts
+            // and the extended sea keep the frame filled at each extreme.
+            follow.Configure(mira, new Vector2(-12f, -10.5f), new Vector2(14f, 2.5f));
             var backdrop = cam.gameObject.AddComponent<SkyBackdrop>();
             backdrop.Configure(_backdrop, follow, ArchCentre, StairStand + Vector3.up * FollowCamera.GodotFocusHeight);
 
@@ -696,8 +782,21 @@ namespace SecondSky.EditorTools
             var bounds = new Bounds(at, Vector3.zero);
             foreach (var r in instance.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
             foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            root.gameObject.AddComponent<ContactShadow>().Build(ContactShadowMaterial());
             Debug.Log($"[Harbor] {name}: height {bounds.size.y:0.00} m, rigged {rig.IsRigged}");
             return root;
+        }
+
+        private static Material _contactShadow;
+
+        private static Material ContactShadowMaterial()
+        {
+            if (_contactShadow != null) return _contactShadow;
+            var shader = Shader.Find("SecondSky/ContactShadow");
+            if (shader == null) throw new System.Exception("Missing shader SecondSky/ContactShadow");
+            _contactShadow = new Material(shader) { name = "ContactShadow" };
+            SaveMaterial(_contactShadow);
+            return _contactShadow;
         }
 
         private static Transform Instantiate(string model, Transform parent)

@@ -8,6 +8,7 @@ from mathutils import Matrix, Vector
 from envkit import Asset, box, hexc, lathe, mix, n3, prism, rock, shade, tube
 
 STONE = [hexc(c) for c in ("b9b0a2", "a9a49d", "c3b59f", "a0a5aa", "b7a596", "acb1aa", "c9bba6")]
+PAVING_BASE = hexc("b8aa98")
 MOSS, MOSS_LIGHT = hexc("5f7f34"), hexc("8ea24b")
 SOIL, MORTAR = hexc("4b3c31"), hexc("6e655c")
 STAIN = hexc("3f4a3c")
@@ -53,15 +54,19 @@ def cobble_field(aid, x0, x1, z0, z1, top, paths=(), mossy_edges=(), chunk=4.0):
             d = min(d, {"x0": x - x0, "x1": x1 - x, "z0": z - z0, "z1": z1 - z}[e])
         return d
 
+    # Visual standard: large, softly rounded slabs read calmly at the fixed camera distance.
+    # Courses of 0.5-0.68 m, stones 0.62-1.05 m, tone spread kept within ~8% so the ground
+    # never competes with characters for attention.
+    gap = 0.04
     z = z0
     while z < z1 - 0.05:
-        h = r.uniform(0.25, 0.36)
-        if z1 - (z + h) < 0.2:
+        h = r.uniform(0.5, 0.68)
+        if z1 - (z + h) < 0.35:
             h = z1 - z
         x = x0
         while x < x1 - 0.05:
-            w = r.uniform(0.28, 0.52)
-            if x1 - (x + w) < 0.22:
+            w = r.uniform(0.62, 1.05)
+            if x1 - (x + w) < 0.4:
                 w = x1 - x
             cx, cz = x + w / 2, z + h / 2
             worn = wear(cx, cz)
@@ -69,22 +74,22 @@ def cobble_field(aid, x0, x1, z0, z1, top, paths=(), mossy_edges=(), chunk=4.0):
             corners = [(x + gap, z + gap, 1, 1), (x + w - gap, z + gap, -1, 1),
                        (x + w - gap, z + h - gap, -1, -1), (x + gap, z + h - gap, 1, -1)]
             for i, (px, pz, sx, sz) in enumerate(corners):
-                c = r.uniform(0.02, 0.075)
-                j = lambda: r.uniform(-0.012, 0.012)  # noqa: E731
-                # Chipped corners: two points per corner, ordered around the outline.
+                c = r.uniform(0.06, 0.11)
+                j = lambda: r.uniform(-0.008, 0.008)  # noqa: E731
+                # Rounded corners: two points per corner, ordered around the outline.
                 first = (px, pz + sz * c) if i % 2 == 0 else (px + sx * c, pz)
                 second = (px + sx * c, pz) if i % 2 == 0 else (px, pz + sz * c)
                 pts += [(first[0] + j(), first[1] + j()), (second[0] + j(), second[1] + j())]
-            height = top + r.uniform(0.006, 0.034) * (1 - 0.6 * worn)
-            slope = (r.uniform(-0.05, 0.05), r.uniform(-0.05, 0.05))
-            tone = r.choice(STONE)
-            tone = shade(tone, r.uniform(0.9, 1.06))
+            height = top + r.uniform(0.008, 0.022) * (1 - 0.6 * worn)
+            slope = (r.uniform(-0.025, 0.025), r.uniform(-0.025, 0.025))
+            tone = mix(r.choice(STONE), PAVING_BASE, 0.55)
+            tone = shade(tone, r.uniform(0.96, 1.03))
             moss_amt = max(0.0, 1 - edge_dist(cx, cz) / 0.9) * (0.5 + 0.5 * n3((cx, 0, cz), 1.7, 3))
             stone_h = height
 
             def col(p, n, tone=tone, worn=worn, moss_amt=moss_amt, stone_h=stone_h):
-                c = shade(tone, 0.92 + 0.12 * n3(p, 6.0, 11))
-                c = mix(c, shade(c, 1.12), worn * 0.8)
+                c = shade(tone, 0.97 + 0.05 * n3(p, 3.0, 11))
+                c = mix(c, shade(c, 1.06), worn * 0.8)
                 if p.y < stone_h - 0.03:
                     c = mix(c, SOIL, 0.55)
                 elif moss_amt > 0.35 and n.y > 0.5:
@@ -386,4 +391,21 @@ def rocks(aid, count, x0, x1, z0, z1, y, scale=(0.5, 0.9)):
             return mix(c, MOSS, 0.7) if n.y > 0.55 and n3(q, 2.5, i + 4) > -0.1 else c
 
         a.add(part, "Stone", col, matrix=Matrix.Translation(p) @ Matrix.Rotation(yaw, 4, "Y"), smooth=True)
+    return a
+
+
+def beacon_islet(aid, radius=3.2):
+    """Offshore rock islet with a squat stone signal tower and a dim crystal lamp: distant scenery only."""
+    a = Asset(aid)
+    r = a.rng
+    for k in range(7):
+        ang = k * math.tau / 7 + r.uniform(-0.3, 0.3)
+        d = radius * r.uniform(0.2, 0.75)
+        a.add(rock(radius * r.uniform(0.35, 0.6), r, subdiv=2, squash=0.55),
+              "Stone", lambda p, n: mix(shade(hexc("8d8a86"), 0.9 + 0.1 * n3(p, 2, 4)), MOSS, 0.5 if n.y > 0.7 and p.y > 0.6 else 0.0),
+              matrix=Matrix.Translation((math.cos(ang) * d, 0.2, math.sin(ang) * d)))
+    a.add(lathe([(0.75, 0.9), (0.7, 2.6), (0.62, 3.6), (0.78, 3.7), (0.78, 3.95)], 10),
+          "Stone", lambda p, n: shade(hexc("c9bba6"), 0.92 + 0.08 * n3(p, 4, 2)))
+    a.add(lathe([(0.82, 3.95), (0.5, 4.5), (0.1, 4.9), (0, 4.95)], 10), "Roof", hexc("3f6fa8"))
+    a.add(_gem(0.22, 0.4), "Crystal", CRYSTAL, matrix=Matrix.Translation((0, 4.25, -0.65)))
     return a

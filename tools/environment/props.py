@@ -387,3 +387,113 @@ def dormant_engine(aid):
         a.add(box((0.14, 0.7, 0.5), (sx * 0.5, 0.85, 0), bevel=0.03), "Iron", IRON)
     _ = prof, leaf
     return a
+
+
+# ---------------------------------------------------------------- harbor storytelling (visual standard v1)
+
+NET = hexc("6f7a6a")
+FISH = (hexc("9fb2bd"), hexc("c7a88a"), hexc("8e9aa8"))
+SIGN_PAINT = hexc("2f5f73")
+
+
+def rope_coil(aid, radius=0.32, turns=5):
+    """Flat coil of mooring rope with a loose tail."""
+    a = Asset(aid)
+    for k in range(turns):
+        rr = radius - k * 0.045
+        ring = [Vector((math.cos(t) * rr, 0.045 + (k % 2) * 0.01, math.sin(t) * rr))
+                for t in [i * math.tau / 18 for i in range(19)]]
+        a.add(tube(ring, 0.035, sides=6, cap=False), "Rope", shade(ROPE, 0.94 + 0.03 * k))
+    tail = [Vector((radius, 0.04, 0)), Vector((radius + 0.18, 0.03, 0.1)), Vector((radius + 0.34, 0.03, 0.02))]
+    a.add(tube(tail, 0.033, sides=6), "Rope", ROPE)
+    return a
+
+
+def mooring_bollard(aid):
+    """Cast-iron bollard with a brass collar and a rope lashed around its waist."""
+    a = Asset(aid)
+    a.add(lathe([(0.2, 0), (0.2, 0.05), (0.15, 0.1), (0.13, 0.42), (0.18, 0.5), (0.19, 0.56), (0.12, 0.62), (0, 0.64)], 12),
+          "Iron", IRON)
+    a.add(lathe([(0.145, 0.28), (0.16, 0.31), (0.145, 0.34)], 12), "Brass", BRASS)
+    ring = [Vector((math.cos(t) * 0.155, 0.2 + 0.015 * math.sin(3 * t), math.sin(t) * 0.155))
+            for t in [i * math.tau / 16 for i in range(17)]]
+    a.add(tube(ring, 0.03, sides=6, cap=False), "Rope", ROPE)
+    return a
+
+
+def net_rack(aid, width=2.2, height=1.6):
+    """Timber drying rack with a sagging fishing net, cork floats and a coiled line."""
+    a = Asset(aid)
+    r = a.rng
+    for sx in (-1, 1):
+        a.add(box((0.1, height, 0.1), (sx * width / 2, height / 2, 0), bevel=0.015, segments=1), "Timber", _wood(TIMBER, r))
+    a.add(box((width + 0.3, 0.08, 0.1), (0, height, 0), bevel=0.015, segments=1), "DarkWood", _wood(DARK, r))
+    cols, rows = 11, 7
+    grid = [[Vector((-width / 2 + 0.08 + (width - 0.16) * i / (cols - 1),
+                     height - 0.05 - (height - 0.35) * j / (rows - 1) * (0.92 + 0.08 * math.sin(i)),
+                     0.04 + 0.07 * math.sin(math.pi * j / (rows - 1)) * (1 - abs(i - cols / 2) / cols)))
+             for j in range(rows)] for i in range(cols)]
+    for i in range(cols):
+        a.add(tube(grid[i], 0.009, sides=4, cap=False), "Rope", NET, wind=0.6)
+    for j in range(rows):
+        a.add(tube([grid[i][j] for i in range(cols)], 0.009, sides=4, cap=False), "Rope", NET, wind=0.6)
+    for i in range(0, cols, 2):
+        p = grid[i][rows - 1]
+        a.add(lathe([(0, -0.05), (0.05, -0.03), (0.05, 0.03), (0, 0.05)], 8, center=(p.x, p.y, p.z)), "Timber",
+              hexc("d59a52"), wind=0.6)
+    return a
+
+
+def fish_crate(aid):
+    """Low slatted crate packed with the morning catch on ice."""
+    a = Asset(aid)
+    r = a.rng
+    w, h, d = 0.9, 0.26, 0.6
+    for sx in (-1, 1):
+        a.add(box((0.04, h, d), (sx * (w / 2 - 0.02), h / 2, 0), bevel=0.008, segments=1), "Timber", _wood(TIMBER, r))
+        a.add(box((w, h, 0.04), (0, h / 2, sx * (d / 2 - 0.02)), bevel=0.008, segments=1), "Timber", _wood(TIMBER, r))
+    a.add(box((w - 0.08, 0.04, d - 0.08), (0, h - 0.08, 0)), "Glass", hexc("d6e8ee"))
+    for k in range(7):
+        x, z = -0.3 + 0.1 * k + r.uniform(-0.02, 0.02), r.uniform(-0.16, 0.16)
+        yaw = r.uniform(-0.5, 0.5)
+        body = lathe([(0, -0.17), (0.035, -0.12), (0.05, -0.02), (0.042, 0.08), (0.012, 0.16), (0.045, 0.21), (0, 0.22)], 8)
+        a.add(body, "Produce", FISH[k % 3],
+              matrix=Matrix.Translation((x, h - 0.03, z)) @ Matrix.Rotation(yaw, 4, "Y") @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    return a
+
+
+def hanging_sign(aid, emblem="fish"):
+    """Wrought bracket with a painted board hanging from two rings; the board swings in the wind."""
+    a = Asset(aid)
+    pts = [Vector((0, 0, 0)), Vector((0, 0, -0.75))]
+    a.add(tube(pts, 0.025, sides=6), "Iron", IRON)
+    a.add(tube([Vector((0, -0.25, 0)), Vector((0, -0.02, -0.5))], 0.018, sides=5), "Iron", IRON)
+    for z in (-0.18, -0.62):
+        a.add(tube([Vector((0, 0, z)), Vector((0, -0.12, z))], 0.01, sides=4), "Iron", IRON, chunk="board", wind=1.0)
+    a.add(box((0.06, 0.42, 0.56), (0, -0.33, -0.4), bevel=0.02, segments=2), "Timber", SIGN_PAINT, chunk="board", wind=1.0)
+    a.add(box((0.075, 0.36, 0.48), (0, -0.33, -0.4), bevel=0.01, segments=1), "Brass", BRASS, chunk="board", wind=1.0)
+    a.add(box((0.085, 0.3, 0.42), (0, -0.33, -0.4), bevel=0.01, segments=1), "Timber", SIGN_PAINT, chunk="board", wind=1.0)
+    if emblem == "fish":
+        fish = lathe([(0, -0.14), (0.05, -0.06), (0.06, 0.03), (0.015, 0.1), (0.05, 0.15), (0, 0.16)], 8)
+        a.add(fish, "Brass", BRASS, chunk="board", wind=1.0,
+              matrix=Matrix.Translation((0.05, -0.33, -0.4)) @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Rotation(math.pi / 2, 4, "X")
+              @ Matrix.Scale(1.0, 4, (1, 0, 0)) @ Matrix.Scale(0.35, 4, (0, 0, 1)))
+    return a
+
+
+def conduit_pylon(aid):
+    """Signal-age relay post: stone footing, brass conduit column, iron cage around a softly lit crystal node."""
+    a = Asset(aid)
+    a.add(box((0.5, 0.3, 0.5), (0, 0.15, 0), bevel=0.05, segments=2), "Stone", hexc("a79d90"))
+    a.add(lathe([(0.09, 0.3), (0.08, 1.35), (0.11, 1.4), (0.11, 1.46), (0.07, 1.5)], 10), "Brass", BRASS)
+    for y in (0.55, 0.95):
+        a.add(lathe([(0.1, y - 0.03), (0.12, y), (0.1, y + 0.03)], 10), "Iron", IRON)
+    for k in range(4):
+        ang = k * math.pi / 2 + math.pi / 4
+        a.add(tube([Vector((math.cos(ang) * 0.06, 1.5, math.sin(ang) * 0.06)),
+                    Vector((math.cos(ang) * 0.13, 1.68, math.sin(ang) * 0.13)),
+                    Vector((0, 1.92, 0))], 0.012, sides=4), "Iron", IRON)
+    a.add(_gem(0.08, 0.16), "Crystal", CRYSTAL, matrix=Matrix.Translation((0, 1.72, 0)) @ Matrix.Rotation(-math.pi / 2, 4, "X"))
+    cable = [Vector((0.08, 0.32, 0)), Vector((0.3, 0.05, 0.05)), Vector((0.7, 0.02, 0.1))]
+    a.add(tube(cable, 0.022, sides=5), "Leather", hexc("3b3036"))
+    return a

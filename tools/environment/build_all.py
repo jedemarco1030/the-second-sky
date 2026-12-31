@@ -62,6 +62,19 @@ RECIPES = {
     "hanging_vines": lambda: plants.hanging_vines("hanging_vines"),
     "ivy_patch": lambda: plants.ivy("ivy_patch"),
     "tree_small": lambda: plants.tree("tree_small"),
+    # Visual standard v1: scenery past the playable edges, so no camera position exposes the void.
+    "cobble_west": lambda: terrain.cobble_field("cobble_west", -30.0, -16.0, -3.6, 14.0, PLAZA_TOP, mossy_edges=("z0",)),
+    "seawall_west": lambda: terrain.sea_wall("seawall_west", -30.0, -16.0, -1.0, PLAZA_TOP, -4.04, WATER),
+    "cobble_east": lambda: terrain.cobble_field("cobble_east", 18.0, 32.0, -3.6, 14.0, 0.0, mossy_edges=("z0",)),
+    "seawall_east": lambda: terrain.sea_wall("seawall_east", 18.0, 32.0, -1.0, 0.0, -4.04, WATER),
+    "beacon_islet": lambda: terrain.beacon_islet("beacon_islet"),
+    # Harbor storytelling props.
+    "rope_coil": lambda: props.rope_coil("rope_coil"),
+    "mooring_bollard": lambda: props.mooring_bollard("mooring_bollard"),
+    "net_rack": lambda: props.net_rack("net_rack"),
+    "fish_crate": lambda: props.fish_crate("fish_crate"),
+    "hanging_sign": lambda: props.hanging_sign("hanging_sign"),
+    "conduit_pylon": lambda: props.conduit_pylon("conduit_pylon"),
 }
 
 

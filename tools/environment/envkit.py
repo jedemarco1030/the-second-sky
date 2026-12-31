@@ -307,8 +307,11 @@ class Asset:
             scene.collection.objects.link(obj)
             mesh.calc_loop_triangles()
             tris += len(mesh.loop_triangles)
-        bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_vertex_color="ACTIVE",
-                                  export_all_vertex_colors=False, export_normals=True, export_tangents=True,
+        # Export the "Col" attribute by name: bpy 5.x skips ACTIVE colours on meshes whose materials don't
+        # sample them, which silently drops all kit tinting (white assets in Unity).
+        bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_vertex_color="NAME",
+                                  export_vertex_color_name="Col", export_all_vertex_colors=False,
+                                  export_normals=True, export_tangents=True,
                                   export_animations=False, export_apply=True)
         size = bounds[1] - bounds[0]
         print(f"[env] {self.id}: {tris} tris, {len(self.chunks)} nodes, size {size.x:.2f} x {size.y:.2f} x {size.z:.2f} m")

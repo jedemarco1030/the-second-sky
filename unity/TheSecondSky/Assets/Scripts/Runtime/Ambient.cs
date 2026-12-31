@@ -46,6 +46,7 @@ namespace SecondSky
     {
         public float height = 0.06f;
         public float roll = 2f;
+        public float phase;
         private Vector3 _rest;
         private Quaternion _restRotation;
 
@@ -57,9 +58,11 @@ namespace SecondSky
 
         private void Update()
         {
-            float t = Time.time;
+            float t = Time.time + phase;
             transform.localPosition = _rest + Vector3.up * Mathf.Sin(t * 1.1f) * height;
-            transform.localRotation = _restRotation * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 0.8f) * roll);
+            // Pitch at a slower, offset rate so the hull rocks on two axes rather than swinging like a pendulum.
+            transform.localRotation = _restRotation *
+                Quaternion.Euler(Mathf.Sin(t * 0.53f + 0.7f) * roll * 0.45f, 0f, Mathf.Sin(t * 0.8f) * roll);
         }
     }
 
