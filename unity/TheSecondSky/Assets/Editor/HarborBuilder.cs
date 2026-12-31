@@ -68,6 +68,7 @@ namespace SecondSky.EditorTools
             Stairs();
             SignalArch();
             Waterfront();
+            EdgeWalls();
             Houses();
             Market();
             Props();
@@ -223,6 +224,39 @@ namespace SecondSky.EditorTools
             Collider(pier, "Deck", new Vector3(12.25f, -0.08f, -8f), new Vector3(2.8f, 0.16f, 8f));
             Fence(front, new Vector3(7.8f, 0f, -3.7f), new Vector3(10.8f, 0f, -3.7f));
             Fence(front, new Vector3(13.7f, 0f, -3.7f), new Vector3(17.7f, 0f, -3.7f));
+        }
+
+        /// <summary>
+        /// Invisible walls 0.15 m outside every open drop to the sea, so Mira can't walk off the level.
+        /// They're colliders only (no renderer), tall enough that she can't step or slide over them.
+        /// </summary>
+        private static void EdgeWalls()
+        {
+            var walls = Group("EdgeWalls");
+            const float t = 0.3f, o = 0.15f;
+            const float plazaY = PlazaTop + 1.5f, quayY = 1.2f, stairY = 1.75f;
+
+            // Plaza east drop, either side of the stair top (plaza ends at x 3, stairs span z -1.5..3.5).
+            Collider(walls, "PlazaEastNorth", new Vector3(3f + o, plazaY, 5.25f), new Vector3(t, 3f, 3.8f));
+            Collider(walls, "PlazaEastSouth", new Vector3(3f + o, plazaY, -2.825f), new Vector3(t, 3f, 2.65f));
+
+            // Stair sides: from the sea bed to above the plaza, so the railings actually hold.
+            Collider(walls, "StairNorth", new Vector3(5.25f, stairY, 3.5f + o), new Vector3(4.5f, 4.5f, t));
+            Collider(walls, "StairSouth", new Vector3(5.25f, stairY, -1.5f - o), new Vector3(4.5f, 4.5f, t));
+
+            // Quay west drops beside the stair foot (quay starts at x 7.5).
+            Collider(walls, "QuayWestNorth", new Vector3(7.5f - o, quayY, 5.325f), new Vector3(t, 3f, 3.65f));
+            Collider(walls, "QuayWestSouth", new Vector3(7.5f - o, quayY, -2.9f), new Vector3(t, 3f, 2.5f));
+
+            // Quay east edge and the fence-line gaps either side of the pier.
+            Collider(walls, "QuayEast", new Vector3(18f + o, quayY, 1.5f), new Vector3(t, 3f, 11.3f));
+            Collider(walls, "QuaySouthWest", new Vector3(9.1f, quayY, -4f - o), new Vector3(3.2f, 3f, t));
+            Collider(walls, "QuaySouthEast", new Vector3(16.05f, quayY, -4f - o), new Vector3(4.5f, 3f, t));
+
+            // Pier deck spans x 10.85..13.65, z -12..-4.
+            Collider(walls, "PierWest", new Vector3(10.85f - o, quayY, -8.075f), new Vector3(t, 3f, 8.15f));
+            Collider(walls, "PierEast", new Vector3(13.65f + o, quayY, -8.075f), new Vector3(t, 3f, 8.15f));
+            Collider(walls, "PierEnd", new Vector3(12.25f, quayY, -12f - o), new Vector3(3.4f, 3f, t));
         }
 
         private static void Sea()
