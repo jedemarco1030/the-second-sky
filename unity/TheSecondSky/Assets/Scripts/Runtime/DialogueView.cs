@@ -70,7 +70,9 @@ namespace SecondSky
 
         public void HideLine() => _box.gameObject.SetActive(false);
 
-        private void LateUpdate()
+        private void LateUpdate() => Refresh();
+
+        public void Refresh()
         {
             if (_prompt == null || !_prompt.gameObject.activeSelf || _camera == null) return;
             Vector3 viewport = _camera.WorldToViewportPoint(_promptWorld);

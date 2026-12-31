@@ -4,6 +4,9 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/Harbor.unity
+    guid: 7d19a9333bb39e545b24b002a982992c
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
